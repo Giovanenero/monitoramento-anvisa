@@ -1,0 +1,273 @@
+{
+    "empresas": 104290,
+    "produtos": {
+        "total": 1180828,
+        "ativos": 1028587,
+        "inativos": 152241,
+        "irregulares": 4677
+    },
+    "certificados_validos": 3422,
+    "funcionamentos_ativos": 118581,
+    "categoria": {
+        "saude": 156175,
+        "cannabis": 57,
+        "alimentos": 21557,
+        "cosmeticos": 877862,
+        "medicamentos": 427,
+        "saneantes": 121980,
+        "tabacos": 2770
+    },
+    "top_empresas": [
+        {
+            "+ BRIEFING AGENCIA DE PUBLICIDADE E REPRESENTACOES LTDA": 18069
+        },
+        {
+            "PROCOSA PRODUTOS DE BELEZA LTDA": 10168
+        },
+        {
+            "BOTICA COMERCIAL FARMACEUTICA LTDA": 9250
+        },
+        {
+            "VENEZA - INDUSTRIA E COMERCIO DE COSMETICOS LTDA": 7998
+        },
+        {
+            "INDUSTRIA E COMERCIO DE COSMETICOS NATURA LTDA": 7790
+        },
+        {
+            "ELCA COSMETICOS LTDA": 6323
+        },
+        {
+            "NATURELLE INDUSTRIA E COMERCIO DE PRODUTOS NATURAIS LTDA": 5788
+        },
+        {
+            "LE PIERI COSMETICOS LTDA": 5780
+        },
+        {
+            "LISS COMERCIO, IMPORTACAO E EXPORTACAO LTDA": 5674
+        },
+        {
+            "ROYAL OPERA IMPORTACAO EXPORTACAO E COMERCIO LTDA": 5651
+        }
+    ],
+    "evolucao_irregularidades": {
+        "2024-06": 47,
+        "2024-07": 44,
+        "2024-08": 71,
+        "2024-09": 62,
+        "2024-10": 58,
+        "2024-11": 39,
+        "2024-12": 65,
+        "2025-01": 48,
+        "2025-02": 64,
+        "2025-03": 78,
+        "2025-04": 46,
+        "2025-05": 38,
+        "2025-06": 46,
+        "2025-07": 56,
+        "2025-08": 54,
+        "2025-09": 65,
+        "2025-10": 79,
+        "2025-11": 63,
+        "2025-12": 53,
+        "2026-01": 64,
+        "2026-02": 86,
+        "2026-03": 79,
+        "2026-04": 75,
+        "2026-05": 20
+    },
+    "produtos_vencendo": {
+        "30_dias": 2420,
+        "60_dias": 3640
+    },
+    "concentracao_territorial": {
+        "SP": 24877,
+        "RJ": 8263,
+        "GO": 4627,
+        "PR": 7579,
+        "PI": 1709,
+        "SC": 5763,
+        "RS": 6945,
+        "SE": 988,
+        "MG": 11024,
+        "CE": 3124,
+        "MT": 1574,
+        "MA": 2401,
+        "DF": 1807,
+        "PB": 1725,
+        "ES": 2839,
+        "AL": 1340,
+        "MS": 1280,
+        "PE": 3485,
+        "BA": 5033,
+        "RN": 1473,
+        "AM": 1389,
+        "PA": 2773,
+        "AP": 265,
+        "AC": 338,
+        "TO": 705,
+        "RO": 763,
+        "RR": 200
+    },
+    "irregularidades_hoje_detalhes": [
+        {
+            "RAZAO_SOCIAL": "LYS AUGUSTA AZNAR DE FREITAS",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "HILE INDUSTRIA DE ALIMENTOS LTDA",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco iii",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "ELI LILLY DO BRASIL LTDA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "QUIMICA AMPARO LTDA",
+            "TIPO_PRODUTO": "saneantes",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "EMS S/A",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco ii",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "revogado",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "AGENCIA NACIONAL DE VIGILANCIA SANITARIA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "suspensa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "AGENCIA NACIONAL DE VIGILANCIA SANITARIA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "AGENCIA NACIONAL DE VIGILANCIA SANITARIA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "AGENCIA NACIONAL DE VIGILANCIA SANITARIA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "AGENCIA NACIONAL DE VIGILANCIA SANITARIA",
+            "TIPO_PRODUTO": "cosm\u00e9tico",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "V-SE COMERCIO E DISTRIBUICAO DE VITAMINAS E SUPLEMENTOS LTDA",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "suspensa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "M W A COMERCIO DE PRODUTOS ALIMENTICIOS LTDA",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "PERFECTBIO COMERCIO DE SUPLEMENTOS ALIMENTARES E NUTRACEUTICOS LTDA.",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "HUMORA AGENCIAMENTO DE SERVICOS MEDICOS LTDA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "MICRODOSE LIFE ALIMENTOS E PRODUTOS LTDA",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco iii",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "HYPOFARMA INSTITUTO DE HYPODERMIA E FARMACIA LTDA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "INJEMED MEDICAMENTOS ESPECIAIS LTDA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "CHIESI FARMACEUTICA LTDA",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco ii",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "ANTIBIOTICOS DO BRASIL LTDA.",
+            "TIPO_PRODUTO": "medicamento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        },
+        {
+            "RAZAO_SOCIAL": "BIOGHEN SUPLEMENTOS NUTRICIONAIS LTDA",
+            "TIPO_PRODUTO": "alimento",
+            "RISCO": "risco i",
+            "ASSUNTO": "a\u00e7\u00f5es de fiscaliza\u00e7\u00e3o em vigil\u00e2ncia sanit\u00e1ria",
+            "SITUACAO_MEDIDA": "ativa",
+            "DT_PUBLICACAO": "05/2026"
+        }
+    ]
+}

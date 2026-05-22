@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+duckdb
+pandas
+numpy
+bs4
+requests

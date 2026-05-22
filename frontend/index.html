@@ -1,0 +1,1438 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WiseVisa — Inteligência Regulatória ANVISA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#f7f9fc; --surface:#ffffff; --surface-2:#fbfcfe;
+  --border:#e5eaf2; --border-2:#eef1f7;
+  --text:#0b1220; --muted:#5b6478; --muted-2:#8a93a6;
+  --primary:#1e62ff; --primary-2:#0b3fbf; --primary-glow:rgba(30,98,255,.12);
+  --accent:#0ea5e9; --ok:#16a34a; --warn:#f59e0b; --danger:#dc2626; --violet:#7c3aed;
+  --grad:linear-gradient(135deg,#1e62ff 0%,#0ea5e9 100%);
+  --grad-dark:linear-gradient(180deg,#0b1220 0%,#101a33 100%);
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 1px 1px rgba(15,23,42,.03);
+  --shadow:0 4px 14px rgba(15,23,42,.06),0 1px 3px rgba(15,23,42,.04);
+  --shadow-lg:0 20px 40px -10px rgba(15,23,42,.12),0 4px 12px rgba(15,23,42,.05);
+  --r:14px; --r-sm:10px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d6dce8;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background:#b9c2d3}
+
+/* ============ LAYOUT ============ */
+.app{display:grid;grid-template-columns:248px 1fr;grid-template-rows:64px 1fr;min-height:100vh;grid-template-areas:"sidebar header" "sidebar main"}
+.app.collapsed{grid-template-columns:72px 1fr}
+
+/* SIDEBAR */
+.sidebar{grid-area:sidebar;background:var(--grad-dark);color:#cdd6e6;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;border-right:1px solid #0f1830;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;padding:18px 18px;border-bottom:1px solid rgba(255,255,255,.06)}
+.brand-mark{width:36px;height:36px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(30,98,255,.35)}
+.brand-text{display:flex;flex-direction:column;line-height:1.1}
+.brand-text b{color:#fff;font-size:15px;letter-spacing:.2px}
+.brand-text span{color:#7d8aa3;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.collapsed .brand-text,.collapsed .nav-label,.collapsed .nav-section-title,.collapsed .side-footer{display:none}
+.nav{padding:14px 10px;flex:1;overflow:auto}
+.nav-section-title{color:#5e6a85;font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:14px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:#b3bdd2;cursor:pointer;transition:.18s;position:relative;margin:2px 0;font-weight:500}
+.nav-item i{width:18px;text-align:center;font-size:14px;color:#8a96b1}
+.nav-item:hover{background:rgba(255,255,255,.04);color:#fff}
+.nav-item:hover i{color:#fff}
+.nav-item.active{background:linear-gradient(90deg,rgba(30,98,255,.22),rgba(30,98,255,.02));color:#fff}
+.nav-item.active i{color:#5b9dff}
+.nav-item.active::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:3px;background:var(--grad);border-radius:0 3px 3px 0}
+.side-footer{padding:14px;border-top:1px solid rgba(255,255,255,.06);color:#7d8aa3;font-size:11px}
+.collapse-btn{position:absolute;top:18px;right:-12px;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid var(--border);box-shadow:var(--shadow-sm);display:grid;place-items:center;color:var(--muted);font-size:11px;z-index:30}
+
+/* HEADER */
+.header{grid-area:header;background:rgba(255,255,255,.85);backdrop-filter:saturate(160%) blur(10px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:15}
+.crumbs{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px}
+.crumbs b{color:var(--text);font-weight:600}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface-2);border:1px solid var(--border);padding:8px 12px;border-radius:10px;min-width:320px;color:var(--muted)}
+.search input{border:0;outline:0;background:transparent;flex:1;color:var(--text);font-size:13px}
+.kbd{font-family:JetBrains Mono,monospace;font-size:10px;color:var(--muted-2);border:1px solid var(--border);border-radius:4px;padding:1px 5px;background:#fff}
+.header-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--muted);position:relative;transition:.15s}
+.icon-btn:hover{background:var(--surface-2);color:var(--text)}
+.badge-dot{position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;border-radius:10px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;border:2px solid #fff}
+.user{display:flex;align-items:center;gap:10px;padding:6px 10px 6px 6px;border-radius:10px;border:1px solid var(--border);background:#fff;cursor:pointer}
+.user .avatar{width:28px;height:28px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
+.user b{font-size:13px}
+.user span{color:var(--muted);font-size:11px;display:block}
+
+/* MAIN */
+.main{grid-area:main;padding:24px 28px 40px;max-width:100%;overflow-x:hidden}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:20px;flex-wrap:wrap}
+.page-head h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.page-head p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.page-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:10px;background:#fff;border:1px solid var(--border);color:var(--text);font-weight:500;font-size:13px;transition:.15s}
+.btn:hover{border-color:#cdd6e6;background:var(--surface-2)}
+.btn.primary{background:var(--grad);color:#fff;border:0;box-shadow:0 8px 20px -6px rgba(30,98,255,.5)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--surface-2);color:var(--text)}
+
+
+
+
+/* CARDS */
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 320px;
+}
+
+.chart-container canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.grid{display:grid;gap:16px}
+.cols-4{grid-template-columns:repeat(4,1fr)}
+.cols-3{grid-template-columns:repeat(3,1fr)}
+.cols-2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:1180px){.cols-4{grid-template-columns:repeat(2,1fr)}.cols-3{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:720px){.cols-4,.cols-3,.cols-2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--shadow-sm);transition:.2s}
+.card.hover:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px}
+.card-h h3{margin:0;font-size:13px;font-weight:600;color:var(--text);letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.card-h h3 i{color:var(--primary);font-size:12px}
+.card-h .sub{color:var(--muted);font-size:11px}
+
+/* KPI */
+.kpi{padding:16px 18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0;background:radial-gradient(600px circle at 100% 0,var(--primary-glow),transparent 40%);pointer-events:none}
+.kpi .label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;display:flex;align-items:center;gap:6px}
+.kpi .label i{color:var(--primary);font-size:11px}
+.kpi .value{font-size:26px;font-weight:700;margin-top:6px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .delta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;margin-top:6px;padding:2px 6px;border-radius:6px}
+.kpi .delta.up{background:#e8f7ef;color:#0a7c3e}
+.kpi .delta.down{background:#fde9e9;color:#b91c1c}
+.kpi.alert .value{color:var(--danger)}
+.kpi.alert::before{background:radial-gradient(600px circle at 100% 0,rgba(220,38,38,.10),transparent 40%)}
+
+/* CHIP / TAG */
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;background:#eef2fb;color:#314a8b;border:1px solid #e0e7f5}
+.chip.ok{background:#e9f7ef;color:#0a7c3e;border-color:#cfeedc}
+.chip.warn{background:#fff4e0;color:#a35a00;border-color:#ffe0b3}
+.chip.danger{background:#fde9e9;color:#9b1c1c;border-color:#f5c6c6}
+.chip.muted{background:#f1f3f8;color:#5b6478;border-color:#e6eaf2}
+.chip.violet{background:#f1ebff;color:#5b21b6;border-color:#e3d6ff}
+
+/* TABLE */
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface-2);position:sticky;top:0}
+.tbl td{padding:12px;border-bottom:1px solid var(--border-2);vertical-align:middle}
+.tbl tr:hover td{background:var(--surface-2)}
+
+/* INPUT */
+.input,select.input{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;font-size:13px;outline:0;transition:.15s;color:var(--text)}
+.input:focus,select.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-glow)}
+label.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:5px;display:block}
+
+/* SKELETON */
+.skl{background:linear-gradient(90deg,#eef1f7 25%,#f6f8fc 50%,#eef1f7 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border-radius:8px;height:14px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* LOADER OVERLAY */
+.loading{position:fixed;inset:0;background:rgba(247,249,252,.85);backdrop-filter:blur(8px);display:grid;place-items:center;z-index:200}
+.loading .box{text-align:center}
+.spinner{width:42px;height:42px;border-radius:50%;border:3px solid #e5eaf2;border-top-color:var(--primary);animation:spin 1s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* DRAWER */
+.drawer-bg{position:fixed;inset:0;background:rgba(11,18,32,.45);backdrop-filter:blur(2px);z-index:100;opacity:0;pointer-events:none;transition:.2s}
+.drawer-bg.open{opacity:1;pointer-events:auto;z-index:999}
+.drawer{position:fixed;top:0;right:0;height:100vh;width:min(640px,96vw);background:#fff;z-index:101;transform:translateX(100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 60px rgba(15,23,42,.18)}
+.drawer.open{transform:translateX(0);z-index:1000}
+.drawer-h{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.drawer-h h2{margin:0;font-size:17px}
+.drawer-h .sub{color:var(--muted);font-size:12px;margin-top:2px}
+.drawer-body{flex:1;overflow:auto;padding:20px 22px}
+.drawer-tabs{display:flex;gap:4px;padding:12px 18px 0;border-bottom:1px solid var(--border)}
+.drawer-tab{padding:10px 14px;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;font-weight:500}
+.drawer-tab.active{color:var(--primary);border-color:var(--primary)}
+
+/* NOTIF DROPDOWN */
+.notif{position:absolute;top:54px;right:18px;width:380px;background:#fff;border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);z-index:120;display:none;overflow:hidden}
+.notif.open{display:block;animation:fadeDown .18s ease-out}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.notif-h{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.notif-h b{font-size:14px}
+.notif-list{max-height:420px;overflow:auto}
+.notif-item{padding:12px 16px;border-bottom:1px solid var(--border-2);display:flex;gap:12px;cursor:pointer}
+.notif-item:hover{background:var(--surface-2)}
+.notif-item .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex-shrink:0;background:#fde9e9;color:var(--danger)}
+.notif-item.warn .ic{background:#fff4e0;color:var(--warn)}
+.notif-item.info .ic{background:#e8efff;color:var(--primary)}
+.notif-item .meta{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* MAP */
+#map{height:calc(100vh - 320px);min-height:480px;border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+
+.leaflet-popup-content-wrapper{border-radius:10px;font-family:Inter,sans-serif}
+
+/* PRODUTOS IRREGULARES — investigative */
+.invest{display:flex;flex-direction:column;gap:14px}
+.invest-card{background:#fff;border:1px solid var(--border);border-left:4px solid var(--danger);border-radius:var(--r);overflow:hidden;transition:.2s}
+.invest-card.r-i{border-left-color:#16a34a}
+.invest-card.r-ii{border-left-color:#f59e0b}
+.invest-card.r-iii{border-left-color:#dc2626}
+.invest-card:hover{box-shadow:var(--shadow)}
+.invest-h{padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;cursor:pointer}
+.invest-h h3{margin:0 0 4px;font-size:15px}
+.invest-h .meta{color:var(--muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap}
+.invest-body{padding:0 20px 18px;display:none}
+.invest-body.open{display:block;animation:fadeDown .2s}
+.invest-section{margin-top:16px;padding-top:14px;border-top:1px dashed var(--border)}
+.invest-section h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.08em;font-weight:700}
+.invest-section p{margin:0;color:var(--text);font-size:13px;white-space:pre-wrap;word-wrap:break-word}
+
+/* TIMELINE */
+.tl{position:relative;padding-left:22px;margin-top:8px}
+.tl::before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:linear-gradient(180deg,var(--primary),transparent)}
+.tl-item{position:relative;padding:6px 0 14px}
+.tl-item::before{content:"";position:absolute;left:-19px;top:9px;width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid var(--primary);box-shadow:0 0 0 3px #e8efff}
+.tl-item b{font-size:13px}
+.tl-item .d{color:var(--muted);font-size:11px;margin-bottom:2px}
+
+/* COMPARATOR */
+.cmp-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.cmp-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:16px;position:relative}
+.cmp-card .rm{position:absolute;top:10px;right:10px;color:var(--muted);width:28px;height:28px;border-radius:8px}
+.cmp-card .rm:hover{background:#fde9e9;color:var(--danger)}
+.cmp-add{display:grid;place-items:center;border:2px dashed var(--border);border-radius:var(--r);min-height:160px;color:var(--muted);cursor:pointer;transition:.15s}
+.cmp-add:hover{border-color:var(--primary);color:var(--primary);background:#f7fbff}
+
+/* PORTFOLIO */
+.search-empresa{display:flex;gap:10px;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:18px;position:relative}
+.search-results{position:absolute;top:62px;left:14px;right:14px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow-lg);max-height:360px;overflow:auto;z-index:50;display:none}
+.search-results.open{display:block}
+.sr-item{padding:10px 14px;border-bottom:1px solid var(--border-2);cursor:pointer}
+.sr-item:hover{background:var(--surface-2)}
+.sr-item b{display:block;font-size:13px}
+.sr-item span{font-size:11px;color:var(--muted)}
+
+/* RESPONSIVE */
+@media(max-width:980px){
+  .app{grid-template-columns:72px 1fr}
+  .nav-label,.brand-text,.nav-section-title{display:none}
+  .search{min-width:0;flex:1}
+}
+@media(max-width:680px){
+  .app{grid-template-columns:0 1fr}
+  .sidebar{display:none}
+  .main{padding:16px}
+}
+
+.empty{padding:50px 20px;text-align:center;color:var(--muted)}
+.empty i{font-size:36px;color:#cbd5e8;margin-bottom:10px;display:block}
+.spark{height:60px}
+.row{display:flex;align-items:center;gap:10px}
+.row.between{justify-content:space-between}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.mono{font-family:JetBrains Mono,monospace;font-size:12px}
+.divider{height:1px;background:var(--border);margin:14px 0}
+.scroll-y{overflow-y:auto;max-height:520px}
+
+/* segmented */
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;padding:3px;gap:2px}
+.seg button{padding:6px 12px;border-radius:7px;font-size:12px;color:var(--muted);font-weight:500}
+.seg button.active{background:#fff;color:var(--text);box-shadow:var(--shadow-sm)}
+
+/* fade-in page */
+.page{animation:pgIn .25s ease}
+@keyframes pgIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* tooltip */
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#0b1220;color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:50}
+
+/* Medidas Cautelares */
+.measure-list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.measure-card{
+  background:var(--surface-2, #f8fafc);
+  border:1px solid var(--border, #e5e7eb);
+  border-radius:12px;
+  padding:12px 14px;
+}
+
+.measure-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  margin-bottom:8px;
+}
+
+.measure-row{
+  margin-top:10px;
+  font-size:13px;
+  line-height:1.55;
+  color:var(--text, inherit);
+}
+
+.measure-row strong{
+  display:block;
+  margin-bottom:4px;
+  font-size:11px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.04em;
+  color:var(--muted, #6b7280);
+}
+
+/* Melhor quebra de linhas para textos longos */
+.measure-card,
+.measure-row div{
+  white-space:normal;
+  word-break:break-word;
+}
+
+/* Ajuste para telas pequenas */
+@media (max-width: 768px){
+  .measure-head{
+    flex-direction:column;
+    align-items:flex-start;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><i class="fa-solid fa-shield-halved"></i></div>
+      <div class="brand-text"><b>WiseVisa</b><span>Regulatory Intel</span></div>
+    </div>
+    <button class="collapse-btn" id="collapseBtn" title="Recolher"><i class="fa-solid fa-chevron-left"></i></button>
+    <nav class="nav" id="nav">
+      <div class="nav-section-title">Análise</div>
+      <div class="nav-item active" data-route="dashboard"><i class="fa-solid fa-chart-line"></i><span class="nav-label">Dashboard</span></div>
+      <div class="nav-item" data-route="mapa"><i class="fa-solid fa-map-location-dot"></i><span class="nav-label">Mapa de Empresas</span></div>
+      <div class="nav-section-title">Regulatório</div>
+      <div class="nav-item" data-route="irregulares"><i class="fa-solid fa-triangle-exclamation"></i><span class="nav-label">Produtos Irregulares</span></div>
+      <div class="nav-item" data-route="portfolio"><i class="fa-solid fa-building-shield"></i><span class="nav-label">Portfólio da Empresa</span></div>
+      <div class="nav-item" data-route="comparador"><i class="fa-solid fa-scale-balanced"></i><span class="nav-label">Comparador</span></div>
+    </nav>
+    <div class="side-footer">
+      <div class="row"><i class="fa-solid fa-circle" style="color:#22c55e;font-size:8px"></i> Base sincronizada</div>
+      <div style="margin-top:4px;color:#5e6a85">v1.0 · ANVISA + RFB</div>
+    </div>
+  </aside>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="crumbs"><b id="crumbTitle">Dashboard</b><i class="fa-solid fa-chevron-right" style="font-size:10px"></i><span id="crumbSub">Visão geral</span></div>
+    <div style="margin-left:auto"></div>
+    <div class="header-actions">
+      <button class="icon-btn" data-tip="Atualizar" id="refreshBtn"><i class="fa-solid fa-arrows-rotate"></i></button>
+      <button class="icon-btn" id="bellBtn" data-tip="Alertas"><i class="fa-solid fa-bell"></i><span class="badge-dot" id="notifCount">0</span></button>
+      <div class="user">
+        <div class="avatar">W</div>
+        <div><b>wise</b><span>Analista Regulatório</span></div>
+      </div>
+    </div>
+    <div class="notif" id="notifPanel">
+      <div class="notif-h">
+        <b><i class="fa-solid fa-bell" style="color:var(--primary)"></i> Alertas Regulatórios</b>
+        <button class="btn ghost" style="padding:4px 8px;font-size:11px">Marcar lidas</button>
+      </div>
+      <div class="notif-list" id="notifList"></div>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="main" id="main">
+    <div style="padding:80px 0;text-align:center;color:var(--muted)">
+      <div class="spinner"></div>Carregando…
+    </div>
+  </main>
+</div>
+
+<!-- DRAWER -->
+<div class="drawer-bg" id="drawerBg"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-h">
+    <div>
+      <h2 id="drawerTitle">Empresa</h2>
+      <div class="sub" id="drawerSub"></div>
+    </div>
+    <button class="icon-btn" onclick="WV.closeDrawer()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="drawer-tabs" id="drawerTabs"></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script>
+/* ============================================================
+   WISEVISA — Single-file SPA (Vanilla JS)
+   Modules: utils · cache · store · services · filters · router
+            components · renderers · charts
+   ============================================================ */
+
+/* ---------- UTILS ---------- */
+const U = {
+  fmt: n => (n==null||isNaN(n))?'—':Number(n).toLocaleString('pt-BR'),
+  pct: n => (n==null||isNaN(n))?'—':(n*100).toFixed(1)+'%',
+  cnpj: s => !s?'—':String(s).padStart(14,'0').replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2}).*/,'$1.$2.$3/$4-$5'),
+  date: s => !s?'—':String(s),
+  dateInt: n => { if(!n) return '—'; const s=String(n); return s.length===8?`${s.slice(6,8)}/${s.slice(4,6)}/${s.slice(0,4)}`:s; },
+  monthsUntil(mmYYYY){ if(!mmYYYY||typeof mmYYYY!=='string') return null; const m=mmYYYY.match(/(\d{1,2})\/(\d{4})/); if(!m) return null; const d=new Date(+m[2], +m[1]-1, 1); const now=new Date(); return Math.round((d-now)/(1000*60*60*24*30)); },
+  debounce(fn,t=250){ let h; return (...a)=>{clearTimeout(h); h=setTimeout(()=>fn(...a),t);} },
+  esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':'&quot;'}[c])); },
+  uniq(a){ return [...new Set(a)]; },
+  byCount(map){ return [...map.entries()].sort((a,b)=>b[1]-a[1]); },
+  parseLooseJSON(text){
+    // accept JSON with bare NaN, Infinity, comments
+    let t = text.replace(/\bNaN\b/g,'null').replace(/\b-?Infinity\b/g,'null').replace(/\/\/.*$/gm,'');
+    return JSON.parse(t);
+  },
+  PROD_KEYS: ['PRODUTOS_MEDICAMENTOS','PRODUTOS_COSMETICOS','PRODUTOS_ALIMENTOS','PRODUTOS_CANNABIS','PRODUTOS_SANEANTES','PRODUTOS_SAUDE','PRODUTOS_TABACO','PRODUTOS_ENSAIOS_CLINICOS'],
+  PROD_LABELS: {PRODUTOS_MEDICAMENTOS:'Medicamentos',PRODUTOS_COSMETICOS:'Cosméticos',PRODUTOS_ALIMENTOS:'Alimentos',PRODUTOS_CANNABIS:'Cannabis',PRODUTOS_SANEANTES:'Saneantes',PRODUTOS_SAUDE:'Saúde',PRODUTOS_TABACO:'Tabaco',PRODUTOS_ENSAIOS_CLINICOS:'Ensaios Clínicos'},
+  PROD_COLORS: ['#1e62ff','#0ea5e9','#22c55e','#a855f7','#f59e0b','#06b6d4','#ef4444','#6366f1'],
+  isActive(s){ if(!s) return false; const v=String(s).toUpperCase(); return v.includes('VÁLID')||v.includes('VALID')||v.includes('ATIV')||v.includes('VIGENTE'); },
+  anvisaURL(catKey, p){
+    const proc = p && (p.PROCESSO || p.NR_REGISTRO_PRODUTO || p.NR_PROCESSO) || '';
+    const tipo = (p && p.TIPO_PRODUTO) ? encodeURIComponent(p.TIPO_PRODUTO) : 'produto';
+    switch(catKey){
+      case 'PRODUTOS_MEDICAMENTOS': return `https://consultas.anvisa.gov.br/#/medicamentos/${proc}`;
+      case 'PRODUTOS_COSMETICOS':   return `https://consultas.anvisa.gov.br/#/cosmeticos/${tipo}/${proc}`;
+      case 'PRODUTOS_ALIMENTOS':    return `https://consultas.anvisa.gov.br/#/alimentos/${proc}`;
+      case 'PRODUTOS_CANNABIS':     return `https://consultas.anvisa.gov.br/#/cannabis/${proc}`;
+      case 'PRODUTOS_SAUDE':        return `https://consultas.anvisa.gov.br/#/saude/${proc}`;
+      case 'PRODUTOS_SANEANTES':    return `https://consultas.anvisa.gov.br/#/saneantes/${tipo}/${proc}`;
+      case 'PRODUTOS_TABACO':       return `https://consultas.anvisa.gov.br/#/tabacos/${proc}`;
+      default: return 'https://consultas.anvisa.gov.br/';
+    }
+  }
+};
+
+/* ---------- CACHE ---------- */
+const Cache = (()=>{ const m=new Map(); return {
+  get:k=>m.get(k), set:(k,v)=>m.set(k,v), has:k=>m.has(k), clear:()=>m.clear(),
+  memo(key, fn){ if(m.has(key)) return m.get(key); const v=fn(); m.set(key,v); return v; }
+};})();
+
+/* ---------- STORE (global state) ---------- */
+const Store = {
+  data: [],        // companies (raw)
+  ready: false,
+  charts: {},
+  comparador: [],  // CNPJs
+  route: 'dashboard',
+  filters: { mapa:{qEmp:'',qProd:'',uf:'',cat:'',situ:'',irreg:false}, irreg:{qEmp:'',qProd:'',risco:''}, port:{q:''} },
+  notif: [],
+  set(k,v){ this[k]=v; },
+};
+
+/* ---------- SERVICES (data ingestion + index) ---------- */
+//const API_URL = 'http://localhost:8999/api';
+const API_URL = '/api';
+
+const Services = {
+  async load(){
+    try {
+      const res = await fetch(API_URL + '/dashboard');
+      const data = await res.json();
+      Store.dashData = data;
+      Store.ready = true;
+      Store.notif = (data.irregularidades_hoje_detalhes || []).map(ir => ({
+        type:'danger', empresa: ir.RAZAO_SOCIAL || '—', produto: ir.TIPO_PRODUTO || '—', 
+        infra: ir.ASSUNTO || '—', risco: ir.RISCO || '—', situ: ir.SITUACAO_MEDIDA || 'Irregular',
+        data: ir.DT_PUBLICACAO || 'Hoje', cnpj: ir.CNPJ || ''
+      }));
+    } catch (e) {
+      console.error('Erro na API:', e);
+    }
+  },
+
+  
+  kpis(){
+    const d = Store.dashData;
+    if(!d) return {};
+    return {emp:d.empresas, prods: d.produtos.total, act: d.produtos.ativos, inact: d.produtos.inativos, irreg: d.produtos.irregulares, cert: d.certificados_validos, func: d.funcionamentos_ativos, proc: 0};
+  },
+  byCategory(){ 
+    const m=new Map(); 
+    if(!Store.dashData) return m;
+    const cat = Store.dashData.categoria;
+    m.set('PRODUTOS_SAUDE', cat.saude || 0);
+    m.set('PRODUTOS_MEDICAMENTOS', cat.medicamentos || 0);
+    m.set('PRODUTOS_COSMETICOS', cat.cosmeticos || 0);
+    m.set('PRODUTOS_ALIMENTOS', cat.alimentos || 0);
+    m.set('PRODUTOS_SANEANTES', cat.saneantes || 0);
+    m.set('PRODUTOS_TABACO', cat.tabacos || 0);
+    m.set('PRODUTOS_CANNABIS', cat.cannabis || 0);
+    return m; 
+  },
+  byUF(){ 
+    const m=new Map(); 
+    if(!Store.dashData) return m;
+    for(const [k,v] of Object.entries(Store.dashData.concentracao_territorial||{})) {
+      m.set(k, v);
+    }
+    return m;
+  },
+  topEmpresas(){ 
+    if(!Store.dashData) return [];
+    return Store.dashData.top_empresas.map(obj => {
+      const k = Object.keys(obj)[0];
+      return {RAZAO_SOCIAL: k, _allProducts: {length: obj[k]}};
+    });
+  },
+  vencendo(){
+    if(!Store.dashData) return {30:0, 60:0};
+    return {30: Store.dashData.produtos_vencendo['30_dias'], 60: Store.dashData.produtos_vencendo['60_dias']};
+  },
+  irregByMonth(){
+    if(!Store.dashData) return [];
+    return Object.entries(Store.dashData.evolucao_irregularidades||{}).sort();
+  },
+  async search(q){
+    if(!q || q.length < 3) return [];
+    const r = await fetch(API_URL + '/empresas/search?q=' + encodeURIComponent(q)).then(r => r.json());
+    return r;
+  },
+  async loadMapa(qEmp, qProd, uf, cat, situ){
+    const qs = new URLSearchParams({qEmp: qEmp||'', qProd: qProd||'', uf: uf||'', cat: cat||'', situ: situ||''});
+    return fetch(API_URL + '/empresas/mapa?' + qs).then(r=>r.json());
+  },
+  async loadIrregulares(empresa, produto, risco, page=1){
+    const qs = new URLSearchParams({empresa: empresa||'', produto: produto||'', risco: risco||'', page});
+    return fetch(API_URL + '/irregularidades?' + qs).then(r=>r.json());
+  },
+  async getEmpresa(cnpj){
+    return fetch(API_URL + '/empresas/' + cnpj).then(r=>r.json());
+  }
+};
+
+
+/* ---------- FILTERS ---------- */
+const Filters = {
+  mapa(list){
+    const f = Store.filters.mapa;
+    const qe = (f.qEmp||'').toLowerCase().trim();
+    const qp = (f.qProd||'').toLowerCase().trim();
+    return list.filter(c=>{
+      if(qe && !c._search.includes(qe)) return false;
+      if(qp && !c._allProducts.some(p=>(p.NM_PRODUTO||'').toLowerCase().includes(qp))) return false;
+      if(f.uf && c.UF!==f.uf) return false;
+      if(f.cat && c[f.cat].length===0) return false;
+      if(f.situ==='ativos' && c._activeCount===0) return false;
+      if(f.situ==='inativos' && c._activeCount>0) return false;
+      if(f.irreg && c._irregCount===0) return false;
+      return true;
+    });
+  },
+  irreg(list){
+    const f=Store.filters.irreg;
+    const qe=(f.qEmp||'').toLowerCase().trim();
+    const qp=(f.qProd||'').toLowerCase().trim();
+    return list.filter(it=>{
+      if(f.risco && !String(it.risco).toUpperCase().includes(f.risco)) return false;
+      if(qe){
+        const hayE=((it.empresa||'')+' '+(it.cnpj||'')+' '+(it.mun||'')+' '+(it.uf||'')).toLowerCase();
+        if(!hayE.includes(qe)) return false;
+      }
+      if(qp){
+        const prodNames=(it.produtos||[]).map(p=>typeof p==='string'?p:(p&&p.NM_PRODUTO)||'').join(' ');
+        const hayP=((it.produto||'')+' '+prodNames).toLowerCase();
+        if(!hayP.includes(qp)) return false;
+      }
+      return true;
+    });
+  }
+};
+
+/* ---------- ROUTER ---------- */
+const Router = {
+  routes: {dashboard:'Dashboard|Visão geral', mapa:'Mapa de Empresas|Distribuição territorial', irregulares:'Produtos Irregulares|Visão investigativa', portfolio:'Portfólio da Empresa|Análise unitária', comparador:'Comparador de Empresas|Benchmarking regulatório'},
+  go(r){
+    if(!this.routes[r]) r='dashboard';
+    Store.route=r;
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.route===r));
+    const [t,s]=this.routes[r].split('|'); document.getElementById('crumbTitle').textContent=t; document.getElementById('crumbSub').textContent=s;
+    Renderers[r]();
+    window.scrollTo({top:0,behavior:'smooth'});
+    history.replaceState(null,'','#'+r);
+  },
+  init(){
+    document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>this.go(n.dataset.route));
+    const h=location.hash.slice(1); this.go(h||'dashboard');
+  }
+};
+
+/* ---------- COMPONENTS ---------- */
+const C = {
+  kpi(label,value,icon,delta,cls=''){
+    return `<div class="kpi ${cls}"><div class="label"><i class="fa-solid ${icon}"></i>${label}</div><div class="value">${value}</div>${delta?`<span class="delta ${delta.up?'up':'down'}"><i class="fa-solid fa-arrow-${delta.up?'up':'down'}"></i>${delta.txt}</span>`:''}</div>`;
+  },
+  card(title, body, icon='fa-chart-simple', sub=''){
+    return `<div class="card hover"><div class="card-h"><h3><i class="fa-solid ${icon}"></i>${title}</h3>${sub?`<span class="sub">${sub}</span>`:''}</div>${body}</div>`;
+  },
+  chip(t,cls=''){ return `<span class="chip ${cls}">${U.esc(t)}</span>`; },
+  empty(t='Sem dados'){ return `<div class="empty"><i class="fa-regular fa-folder-open"></i>${t}</div>`; },
+  riskClass(r){ const v=String(r||'').toUpperCase(); if(v.includes('III')) return 'r-iii'; if(v.includes('II')) return 'r-ii'; if(v.includes('I')) return 'r-i'; return 'r-iii'; }
+};
+
+/* ---------- CHARTS ---------- */
+const Charts = {
+  destroyAll(){ Object.values(Store.charts).forEach(c=>{ try{c.destroy()}catch(e){} }); Store.charts={}; },
+  base:{responsive: true, maintainAspectRatio: false, plugins:{legend:{labels:{font:{family:'Inter',size:11},color:'#5b6478',boxWidth:10,boxHeight:10,padding:12}}},maintainAspectRatio:false,responsive:true},
+  topEmp(ctx, data){
+    return new Chart(ctx,{type:'bar',data:{labels:data.map(d=>(d.RAZAO_SOCIAL||'').slice(0,22)),datasets:[{label:'Produtos',data:data.map(d=>d._allProducts.length),backgroundColor:ctx2=>{const g=ctx2.chart.ctx.createLinearGradient(0,0,0,260);g.addColorStop(0,'#1e62ff');g.addColorStop(1,'#0ea5e9');return g;},borderRadius:6,maxBarThickness:24}]},options:{...this.base,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'#eef1f7'},ticks:{color:'#8a93a6',font:{size:10}}},y:{grid:{display:false},ticks:{color:'#5b6478',font:{size:11}}}}}});
+  },
+  donut(ctx, map){
+    const labels=[...map.keys()].map(k=>U.PROD_LABELS[k]||k);
+    const values=[...map.values()];
+    return new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data:values,backgroundColor:U.PROD_COLORS,borderWidth:2,borderColor:'#fff'}]},options:{...this.base,cutout:'68%',plugins:{...this.base.plugins,legend:{position:'right',labels:{...this.base.plugins.legend.labels,padding:10}}}}});
+  },
+  actInact(ctx){
+    const k=Services.kpis();
+    return new Chart(ctx,{type:'bar',data:{labels:['Total'],datasets:[
+      {label:'Ativos',data:[k.act ],backgroundColor:'#16a34a',borderRadius:8,maxBarThickness:60},
+      {label:'Inativos',data:[k.inact],backgroundColor:'#94a3b8',borderRadius:8,maxBarThickness:60},
+      {label:'Irregulares',data:[k.irreg],backgroundColor:'#dc2626',borderRadius:8,maxBarThickness:60}
+    ]},options:{...this.base,plugins:{...this.base.plugins,legend:{position:'bottom',labels:{...this.base.plugins.legend.labels}}},scales:{x:{grid:{display:false}},y:{grid:{color:'#eef1f7'},ticks:{color:'#8a93a6'},beginAtZero:true}}}});
+  },
+  venc(ctx){
+    const v=Services.vencendo();
+    return new Chart(ctx,{type:'line',data:{labels:['1 mês','2 meses'],datasets:[{label:'Produtos',data:[v[30],v[60]],fill:true,tension:.35,borderColor:'#f59e0b',backgroundColor:ctx2=>{const g=ctx2.chart.ctx.createLinearGradient(0,0,0,200);g.addColorStop(0,'rgba(245,158,11,.35)');g.addColorStop(1,'rgba(245,158,11,0)');return g;},pointBackgroundColor:'#f59e0b',pointRadius:5}]},options:{...this.base,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#eef1f7'},beginAtZero:true}}}});
+  },
+  uf(ctx){
+    const m=Services.byUF(); const e=[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,15);
+    return new Chart(ctx,{type:'bar',data:{labels:e.map(x=>x[0]),datasets:[{data:e.map(x=>x[1]),backgroundColor:'#1e62ff',borderRadius:4,maxBarThickness:18}]},options:{...this.base,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#eef1f7'},beginAtZero:true}}}});
+  },
+  irregEvo(ctx){
+    const e=Services.irregByMonth().filter(x=>x[0]!=='sem data').slice(-24);
+    return new Chart(ctx,{type:'bar',data:{labels:e.map(x=>x[0]),datasets:[{label:'Eventos',data:e.map(x=>x[1]),backgroundColor:'#dc2626',borderRadius:4,maxBarThickness:20}]},options:{...this.base,plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid:{color:'#eef1f7'},beginAtZero:true}}}});
+  },
+  radar(ctx, companies){
+    const cats=U.PROD_KEYS;
+    return new Chart(ctx,{type:'radar',data:{labels:cats.map(k=>U.PROD_LABELS[k]),datasets:companies.map((c,i)=>({label:(c.RAZAO_SOCIAL||'').slice(0,20),data:cats.map(k=>c[k].length),borderColor:U.PROD_COLORS[i%8],backgroundColor:U.PROD_COLORS[i%8]+'33',pointBackgroundColor:U.PROD_COLORS[i%8],borderWidth:2}))},options:{...this.base,scales:{r:{beginAtZero:true,grid:{color:'#eef1f7'},pointLabels:{color:'#5b6478',font:{size:10}}}}}});
+  }
+};
+
+/* ============================================================
+   RENDERERS
+   ============================================================ */
+const Renderers = {
+  dashboard(){
+    Charts.destroyAll();
+    const k=Services.kpis();
+    const html = `
+    <div class="page">
+      <div class="page-head">
+        <div><h1>Dashboard Regulatório</h1><p>Visão analítica consolidada — ANVISA + Receita Federal</p></div>
+        <div class="page-actions">
+          <div class="seg"><button class="active">30 dias</button><button>90 dias</button><button>YTD</button></div>
+          <button class="btn"><i class="fa-solid fa-download"></i>Exportar</button>
+          <button class="btn primary"><i class="fa-solid fa-bolt"></i>Análise rápida</button>
+        </div>
+      </div>
+      <div class="grid cols-4">
+        ${C.kpi('Empresas',U.fmt(k.emp),'fa-building',{up:true,txt:'+2.4%'})}
+        ${C.kpi('Produtos totais',U.fmt(k.prods),'fa-boxes-stacked',{up:true,txt:'+1.1%'})}
+        ${C.kpi('Ativos',U.fmt(k.act),'fa-circle-check',{up:true,txt:'+3.2%'})}
+        ${C.kpi('Inativos',U.fmt(k.inact),'fa-circle-minus')}
+        ${C.kpi('Irregulares',U.fmt(k.irreg),'fa-triangle-exclamation',{up:false,txt:'+0.8%'},'alert')}
+        ${C.kpi('Certificados',U.fmt(k.cert),'fa-certificate')}
+        ${C.kpi('Funcionamentos ativos',U.fmt(k.func),'fa-toggle-on')}
+      </div>
+
+      <div class="grid cols-2" style="margin-top:18px">
+        ${C.card('Top empresas por volume','<div class="chart-container"><canvas id="cTopEmp" height="280"></canvas></div>','fa-ranking-star','Top 10')}
+        ${C.card('Produtos por categoria','<div class="chart-container"><canvas id="cCat" height="280"></canvas></div>','fa-chart-pie','Distribuição')}
+      </div>
+
+      <div class="grid cols-2" style="margin-top:18px">
+        ${C.card('Ativos vs Inativos vs Irregulares','<div class="chart-container"><canvas id="cAct" height="220"></canvas></div>','fa-scale-balanced')}
+        ${C.card('Produtos vencendo','<div class="chart-container"><canvas id="cVenc" height="220"></canvas></div>','fa-hourglass-half','Próximos 90 dias')}
+      </div>
+
+      <div class="grid" style="margin-top:18px">
+        ${C.card('Evolução de irregularidades','<div class="chart-container"><canvas id="cIrr" height="220"></canvas></div>','fa-chart-line','Mensal')}
+      </div>
+
+      <div class="grid" style="margin-top:18px">
+        ${C.card('Concentração territorial (UF)','<div class="chart-container"><canvas id="cUF" height="280"></canvas></div>','fa-map')}
+      </div>
+
+      <div class="grid" style="margin-top:18px">
+        ${C.card('Últimos alertas regulatórios', this._alertsTable(),'fa-bell','Tempo real')}
+      </div>
+    </div>`;
+    document.getElementById('main').innerHTML = html;
+    requestAnimationFrame(()=>{
+      Store.charts.topEmp = Charts.topEmp(document.getElementById('cTopEmp'), Services.topEmpresas(10));
+      Store.charts.cat    = Charts.donut(document.getElementById('cCat'), Services.byCategory());
+      Store.charts.act    = Charts.actInact(document.getElementById('cAct'));
+      Store.charts.venc   = Charts.venc(document.getElementById('cVenc'));
+      Store.charts.uf     = Charts.uf(document.getElementById('cUF'));
+      Store.charts.irr    = Charts.irregEvo(document.getElementById('cIrr'));
+    });
+  },
+  _alertsTable(){
+    const rows = Store.notif.slice(0,8);
+    if(!rows.length) return C.empty('Nenhum alerta');
+    return `<div class="scroll-y" style="max-height:300px"><table class="tbl"><thead><tr><th>Empresa</th><th>Tipo Produto</th><th>Risco</th><th>Situação</th><th>Data</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td><b>${U.esc(r.empresa||'—')}</b></td><td>${U.esc(r.produto||'—')}</td><td>${C.chip(r.risco||'—', r.type==='danger'?'danger':'warn')}</td><td>${U.esc(r.situ||'—')}</td><td class="muted small">${U.esc(r.data||'—')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+  },
+
+  mapa(){
+    Charts.destroyAll();
+    const ufs = [...Services.byUF().keys()].sort();
+    const html = `
+    <div class="page">
+      <div class="page-head"><div><h1>Mapa de Empresas</h1><p>Distribuição geográfica com filtros em tempo real</p></div>
+        <div class="page-actions"><span class="chip muted" id="mapCount">0 empresas</span></div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="grid cols-2" style="margin-bottom:10px">
+          <div><label class="lbl"><i class="fa-solid fa-building"></i> Empresa (razão / CNPJ / município)</label><input class="input" id="fqEmp" placeholder="Buscar empresa..." /></div>
+          <div><label class="lbl"><i class="fa-solid fa-box"></i> Produto (nome)</label><input class="input" id="fqProd" placeholder="Buscar pelo nome do produto..." /></div>
+        </div>
+        <div class="grid cols-3">
+          <div><label class="lbl">UF</label><select class="input" id="fuf"><option value="">Todos</option>${ufs.map(u=>`<option>${u}</option>`).join('')}</select></div>
+          <div><label class="lbl">Categoria de produto</label><select class="input" id="fcat"><option value="">Todas</option>${U.PROD_KEYS.map(k=>`<option value="${k}">${U.PROD_LABELS[k]}</option>`).join('')}</select></div>
+          <div><label class="lbl">Situação</label><select class="input" id="fsitu"><option value="">Todas</option><option value="ativos">Com produtos ativos</option><option value="inativos">Sem produtos ativos</option></select></div>
+        </div>
+        <div style="margin-top:10px"><label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer"><input type="checkbox" id="firr"/> Apenas com irregularidades</label></div>
+      </div>
+      <div id="map"></div>
+    </div>`;
+    document.getElementById('main').innerHTML = html;
+    requestAnimationFrame(()=>this._renderMap());
+    const refresh = U.debounce(()=>this._renderMap(),400);
+    ['fqEmp','fqProd','fuf','fcat','fsitu'].forEach(id=>document.getElementById(id).addEventListener('input',e=>{
+      const f=Store.filters.mapa;
+      if(id==='fqEmp')f.qEmp=e.target.value;
+      else if(id==='fqProd')f.qProd=e.target.value;
+      else if(id==='fuf')f.uf=e.target.value;
+      else if(id==='fcat')f.cat=e.target.value;
+      else if(id==='fsitu')f.situ=e.target.value;
+      // Only refresh if text fields have ≥3 chars or are empty
+      const qe = f.qEmp.trim(), qp = f.qProd.trim();
+      if((qe.length === 0 || qe.length >= 3) && (qp.length === 0 || qp.length >= 3)) refresh();
+    }));
+    document.getElementById('firr').addEventListener('change',e=>{Store.filters.mapa.irreg=e.target.checked;this._renderMap();});
+  },
+  async _renderMap(){
+    if(Store._leaflet){ Store._leaflet.remove(); }
+    const map = L.map('map',{zoomControl:true,preferCanvas:true}).setView([-14.5,-52],4);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:18}).addTo(map);
+    Store._leaflet = map;
+
+    // Show loading indicator on the counter badge
+    const countEl = document.getElementById('mapCount');
+    if(countEl) countEl.textContent = 'Carregando…';
+
+    const f = Store.filters.mapa;
+    let list = [];
+    try {
+      list = await Services.loadMapa(f.qEmp, f.qProd, f.uf, f.cat, f.situ);
+    } catch(e) {
+      console.error('Erro ao carregar mapa', e);
+    }
+
+    // Client-side irregular filter (no API param for it)
+    if(f.irreg) list = list.filter(c => (c._irregCount||0) > 0);
+
+    if(countEl) countEl.textContent = `${U.fmt(list.length)} empresa${list.length!==1?'s':''}`;
+
+    // chunk add to avoid blocking
+    let i=0; const step=400;
+    const add=()=>{
+      const slice=list.slice(i,i+step);
+      slice.forEach(c=>{
+        const color = c._irregCount>0?'#dc2626':(c._activeCount>0?'#1e62ff':'#94a3b8');
+        const mk = L.circleMarker([c.LAT,c.LNG],{radius:5,color:'#fff',weight:1,fillColor:color,fillOpacity:.85});
+        mk.on('click',()=>WV.openEmpresa(c.CNPJ));
+        mk.bindTooltip(`<b>${U.esc(c.RAZAO_SOCIAL||'')}</b><br>${U.esc(c.MUNICIPIO||'')}/${U.esc(c.UF||'')}<br><span style="color:#5b6478">${U.cnpj(c.CNPJ)}</span>`,{direction:'top'});
+        mk.addTo(map);
+      });
+      i+=step;
+      if(i<list.length) requestAnimationFrame(add);
+    };
+    add();
+  },
+
+  irregulares(){
+    Charts.destroyAll();
+    const html = `
+    <div class="page">
+      <div class="page-head"><div><h1>Produtos Irregulares</h1><p>Painel investigativo de medidas cautelares e infrações</p></div></div>
+      <div class="card" style="margin-bottom:14px">
+        <div class="grid cols-4">
+          <div><label class="lbl"><i class="fa-solid fa-building"></i> Empresa (razão / CNPJ)</label><input class="input" id="iqEmp" placeholder="Mínimo 3 caracteres..."/></div>
+          <div><label class="lbl"><i class="fa-solid fa-box"></i> Produto irregular</label><input class="input" id="iqProd" placeholder="Mínimo 3 caracteres..."/></div>
+          <div><label class="lbl">Risco</label><select class="input" id="ir"><option value="">Todos</option><option value="I">Risco I</option><option value="II">Risco II</option><option value="III">Risco III</option></select></div>
+          <div><label class="lbl">Total</label><div class="input" style="background:var(--surface-2)" id="iCount">—</div></div>
+        </div>
+      </div>
+      <div id="invest" class="invest"></div>
+      <div id="irrPager" style="display:flex;justify-content:center;gap:10px;margin-top:18px;"></div>
+    </div>`;
+    document.getElementById('main').innerHTML = html;
+
+    Store._irrPage = 1;
+
+    const render = async ()=>{
+      const qEmp = (document.getElementById('iqEmp')||{}).value||'';
+      const qProd = (document.getElementById('iqProd')||{}).value||'';
+      const risco = (document.getElementById('ir')||{}).value||'';
+
+      // enforce 3-char minimum for text fields
+      if((qEmp.trim().length > 0 && qEmp.trim().length < 3) || (qProd.trim().length > 0 && qProd.trim().length < 3)) return;
+
+      const root = document.getElementById('invest');
+      const pager = document.getElementById('irrPager');
+      if(root) root.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)"><div class="spinner"></div>Carregando…</div>`;
+      if(pager) pager.innerHTML = '';
+
+      let resp;
+      try {
+        resp = await Services.loadIrregulares(qEmp, qProd, risco, Store._irrPage || 1);
+      } catch(e) { resp = {items:[], total:0, page:1}; }
+
+      const {items, total, page, page_size=50} = resp;
+      if(document.getElementById('iCount')) document.getElementById('iCount').textContent = `${total} ocorrências`;
+
+      if(!root) return;
+      if(!items.length){ root.innerHTML = C.empty('Nenhuma irregularidade encontrada'); return; }
+
+      root.innerHTML = '';
+      let i=0; const step=30;
+      const draw=()=>{
+        const slice=items.slice(i,i+step);
+        const frag=document.createElement('div');
+        frag.innerHTML = slice.map(it=>this._irregCard(it)).join('');
+        root.appendChild(frag);
+        i+=step; if(i<items.length) requestAnimationFrame(draw);
+      };
+      draw();
+
+      // Pager
+      if(pager && total > page_size) {
+        const totalPages = Math.ceil(total / page_size);
+        pager.innerHTML = `
+          <button class="btn" ${page<=1?'disabled':''}  onclick="Renderers._irrGoPage(${page-1})"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="muted small" style="align-self:center">Página ${page} / ${totalPages}</span>
+          <button class="btn" ${page>=totalPages?'disabled':''} onclick="Renderers._irrGoPage(${page+1})"><i class="fa-solid fa-chevron-right"></i></button>`;
+      }
+    };
+
+    const deb = U.debounce(()=>{ Store._irrPage=1; render(); }, 350);
+    ['iqEmp','iqProd','ir'].forEach(id=>document.getElementById(id).addEventListener('input',()=>deb()));
+
+    render();
+
+    // delegate expand
+    document.getElementById('invest').addEventListener('click',e=>{
+      const h=e.target.closest('.invest-h'); if(!h) return;
+      const body=h.parentElement.querySelector('.invest-body'); body.classList.toggle('open');
+      const chev=h.querySelector('.chev'); if(chev) chev.style.transform = body.classList.contains('open')?'rotate(180deg)':'';
+    });
+  },
+  _irrGoPage(page){
+    Store._irrPage = page;
+    // re-render by simulating a no-op input change — simpler to just call render directly
+    // We call irregulares() but preserve filter values
+    const qEmp = (document.getElementById('iqEmp')||{}).value||'';
+    const qProd = (document.getElementById('iqProd')||{}).value||'';
+    const risco = (document.getElementById('ir')||{}).value||'';
+    const root = document.getElementById('invest');
+    const pager = document.getElementById('irrPager');
+    if(root) root.innerHTML = `<div style="text-align:center;padding:30px;color:var(--muted)"><div class="spinner"></div>Carregando…</div>`;
+    if(pager) pager.innerHTML='';
+    Services.loadIrregulares(qEmp, qProd, risco, page).then(resp=>{
+      const {items, total, page: pg, page_size=50} = resp;
+      if(document.getElementById('iCount')) document.getElementById('iCount').textContent = `${total} ocorrências`;
+      if(!root) return;
+      if(!items.length){ root.innerHTML = C.empty('Nenhuma irregularidade encontrada'); return; }
+      root.innerHTML = items.map(it=>Renderers._irregCard(it)).join('');
+      if(pager && total > page_size) {
+        const totalPages = Math.ceil(total / page_size);
+        pager.innerHTML = `
+          <button class="btn" ${pg<=1?'disabled':''} onclick="Renderers._irrGoPage(${pg-1})"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="muted small" style="align-self:center">Página ${pg} / ${totalPages}</span>
+          <button class="btn" ${pg>=totalPages?'disabled':''} onclick="Renderers._irrGoPage(${pg+1})"><i class="fa-solid fa-chevron-right"></i></button>`;
+      }
+    });
+  },
+  _irregCard(it){
+    // Normalise field names — API returns PascalCase/UPPER; old shape used lowercase aliases
+    const empresa   = it.RAZAO_SOCIAL   || it.empresa   || '—';
+    const fantasia  = it.NOME_FANTASIA  || it.fantasia  || '';
+    const cnpj      = it.CNPJ           || it.cnpj      || '';
+    const uf        = it.UF             || it.uf        || '—';
+    const mun       = it.MUNICIPIO      || it.municipio || it.mun || '—';
+    const assunto   = it.ASSUNTO        || it.assunto   || '—';
+    const infracao  = it.INFRACAO       || it.infracao  || '';
+    const infracoes = it.INFRACOES      || it.infracoes || [];
+    const medidas   = it.MEDIDAS_CAUTELARES || it.medidas || [];
+    const tipo      = it.TIPO_PRODUTO   || it.tipo_produto || '';
+
+    // PRODUTOS can be an array of strings (new format) or objects (old format)
+    const produtos  = it.PRODUTOS       || it.produtos  || [];
+
+    // RISCO: new API sends integer (1/2/3); old shape sent roman strings
+    const riscoRaw  = it.RISCO !== undefined ? it.RISCO : (it.risco || 3);
+    const riscoNum  = typeof riscoRaw === 'number' ? riscoRaw : (String(riscoRaw).toUpperCase().includes('III') ? 3 : String(riscoRaw).toUpperCase().includes('II') ? 2 : 1);
+    const riscoLabel = riscoNum === 3 ? 'III' : riscoNum === 2 ? 'II' : 'I';
+    const riscoCls   = riscoNum === 3 ? 'danger' : riscoNum === 2 ? 'warn' : 'ok';
+
+    // pick a representative status from the first medida cautelar
+    const firstMedida = medidas[0] || {};
+    const status = firstMedida.SITUACAO_MEDIDA || it.STATUS || it.status || '—';
+
+    // find the latest DT_PUBLICACAO across all medidas
+    const dates = medidas.map(m => m.DT_PUBLICACAO).filter(Boolean);
+    const data  = dates.length ? dates[dates.length - 1] : (it.data || it.DT_PUBLICACAO || '—');
+
+    const prodList = produtos.map(p => typeof p === 'string' ? p : (p.NM_PRODUTO || ''));
+
+    return `
+    <div class="invest-card ${C.riskClass(riscoLabel)}">
+      <div class="invest-h">
+        <div style="flex:1">
+          <h3>${U.esc(assunto)}</h3>
+          <div class="meta">
+            <span><i class="fa-solid fa-building"></i> ${U.esc(empresa)}${fantasia ? ` · ${U.esc(fantasia)}` : ''}</span>
+            <span class="mono">${U.cnpj(cnpj)}</span>
+            <span><i class="fa-solid fa-location-dot"></i> ${U.esc(mun)}/${U.esc(uf)}</span>
+            ${tipo ? `<span><i class="fa-solid fa-tag"></i> ${U.esc(tipo)}</span>` : ''}
+            <span><i class="fa-regular fa-calendar"></i> ${U.esc(data)}</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          ${C.chip('Risco '+riscoLabel, riscoCls)}
+          ${C.chip(status, 'muted')}
+          <i class="fa-solid fa-chevron-down chev muted" style="transition:.2s"></i>
+        </div>
+      </div>
+      <div class="invest-body">
+        ${infracao || infracoes.length ? `
+          <div class="invest-section">
+            <h4>Infração</h4>
+            <p>${infracoes.length ? infracoes.map(i=>'• '+U.esc(i)).join('\n') : U.esc(infracao)}</p>
+          </div>` : ''}
+
+        ${prodList.length ? `
+          <div class="invest-section">
+            <h4>Produtos envolvidos (${prodList.length})</h4>
+            <p>${prodList.map(p=>'• '+U.esc(p)).join('\n')}</p>
+          </div>` : ''}
+
+        ${medidas.length ? `
+          <div class="invest-section">
+            <h4>Medidas Cautelares (${medidas.length})</h4>
+            <div class="measure-list">
+              ${medidas.map(m => `
+                <div class="measure-card">
+                  <div class="measure-head">
+                    <div style="flex:1">
+                      <b>${U.esc((Array.isArray(m.ACOES) ? m.ACOES.join(', ') : m.ACOES) || 'Medida cautelar')}</b>
+                      <div class="muted small" style="margin-top:4px">
+                        ${m.DT_PUBLICACAO ? `Publicação: ${U.esc(m.DT_PUBLICACAO)}` : ''}
+                        ${m.EXPEDIENTE ? ` · Expediente ${U.esc(m.EXPEDIENTE)}` : ''}
+                      </div>
+                    </div>
+                    ${m.SITUACAO_MEDIDA ? C.chip(m.SITUACAO_MEDIDA, m.SITUACAO_MEDIDA.toLowerCase().includes('ativa') ? 'ok' : 'muted') : ''}
+                  </div>
+                  ${m.SITUACAO_DOCUMENTO ? `<div class="measure-row"><strong>Situação do Documento</strong><div>${U.esc(m.SITUACAO_DOCUMENTO)}</div></div>` : ''}
+                  ${m.ASSUNTO ? `<div class="measure-row"><strong>Assunto</strong><div>${U.esc(m.ASSUNTO)}</div></div>` : ''}
+                  ${m.MOTIVACAO ? `<div class="measure-row"><strong>Motivação</strong><div>${U.esc(m.MOTIVACAO)}</div></div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
+
+        <div class="invest-section" style="display:flex;gap:8px;border:0;padding-top:8px">
+          <button class="btn" onclick="WV.openEmpresa('${U.esc(cnpj)}')"><i class="fa-solid fa-building-shield"></i> Ver empresa</button>
+          <a class="btn" target="_blank" href="https://consultas.anvisa.gov.br/"><i class="fa-solid fa-arrow-up-right-from-square"></i> Consulta ANVISA</a>
+        </div>
+      </div>
+    </div>`;
+  },
+
+  portfolio(){
+    Charts.destroyAll();
+    document.getElementById('main').innerHTML = `
+    <div class="page">
+      <div class="page-head"><div><h1>Portfólio da Empresa</h1><p>Análise consolidada do portfólio regulatório</p></div></div>
+      <div class="search-empresa">
+        <i class="fa-solid fa-magnifying-glass" style="align-self:center;color:var(--muted)"></i>
+        <input class="input" id="pq" placeholder="Buscar por razão social, nome fantasia ou CNPJ..." style="border:0;padding:6px"/>
+        <div class="search-results" id="pres"></div>
+      </div>
+      <div id="portContent"></div>
+    </div>`;
+    const input = document.getElementById('pq');
+    const res = document.getElementById('pres');
+    const run = U.debounce(async ()=>{
+      const q = input.value.trim();
+      if(!q || q.length < 3){ res.classList.remove('open'); return; }
+      const list = await Services.search(q);
+      if(!list.length){ res.innerHTML='<div class="sr-item muted">Nenhum resultado</div>'; res.classList.add('open'); return; }
+      res.innerHTML = list.map(c=>`<div class="sr-item" data-cnpj="${c.CNPJ}"><b>${U.esc(c.RAZAO_SOCIAL)}</b><span>${U.esc(c.NOME_FANTASIA||'')} · ${U.cnpj(c.CNPJ)} · ${U.esc(c.MUNICIPIO||'')}/${U.esc(c.UF||'')}</span></div>`).join('');
+      res.classList.add('open');
+    },250);
+    input.addEventListener('input',run);
+    res.addEventListener('click',e=>{ const it=e.target.closest('.sr-item'); if(!it||!it.dataset.cnpj) return; res.classList.remove('open'); input.value=''; this._portfolioFor(it.dataset.cnpj); });
+    document.addEventListener('click',e=>{ if(!e.target.closest('.search-empresa')) res.classList.remove('open'); });
+    // no auto-pick: data comes from API per search
+  },
+  async _portfolioFor(cnpj){
+    let c = Store.byCNPJ ? Store.byCNPJ.get(cnpj) : null;
+    if(!c){
+      // fetch from API
+      try {
+        c = await Services.getEmpresa(cnpj);
+        if(c) {
+          if(!Store.byCNPJ) Store.byCNPJ = new Map();
+          // compute derived counts
+          c._allProducts = U.PROD_KEYS.reduce((a,k)=>a.concat(c[k]||[]),[]);
+          c._activeCount  = c._allProducts.filter(p=>U.isActive(p.SITUACAO||p.SITUACAO_REGISTRO)).length;
+          c._inactiveCount = c._allProducts.length - c._activeCount;
+          c._irregCount   = (c.PRODUTOS_IRREGULARES||[]).length;
+          Store.byCNPJ.set(cnpj, c);
+        }
+      } catch(e) { console.error('Erro portfolio', e); }
+    }
+    if(!c) return;
+    if(Store._portCurrent !== cnpj){ Store._portPages = {}; Store._portFilter=''; }
+    const k={total:c._allProducts.length, act:c._activeCount, inact:c._inactiveCount, irreg:c._irregCount, cert:(c.CERTIFICACOES||[]).length, func:(c.FUNCIONAMENTO||[]).filter(f=>f.ATIVA).length};
+    Store._portCurrent = cnpj;
+    const pf=(Store._portFilter||'').toLowerCase().trim();
+    const filterItems = arr => pf ? arr.filter(p=>(p.NM_PRODUTO||'').toLowerCase().includes(pf)) : arr;
+    const sections = U.PROD_KEYS
+      .map(k=>({k,items:filterItems(c[k]||[])}))
+      .filter(o=>o.items.length)
+      .map(o=>this._prodSection(o.k,o.items)).join('');
+    const totalFiltered = pf ? U.PROD_KEYS.reduce((s,k)=>s+filterItems(c[k]||[]).length,0) : k.total;
+    document.getElementById('portContent').innerHTML = `
+      <div class="card" style="margin-bottom:14px">
+        <div class="row between" style="flex-wrap:wrap;gap:10px">
+          <div>
+            <h2 style="margin:0;font-size:18px">${U.esc(c.RAZAO_SOCIAL)}</h2>
+            <div class="muted small" style="margin-top:4px">${U.esc(c.NOME_FANTASIA||'—')} · <span class="mono">${U.cnpj(c.CNPJ)}</span></div>
+            <div class="muted small" style="margin-top:2px"><i class="fa-solid fa-location-dot"></i> ${U.esc((c.TIPO_DE_LOGRADOURO||'')+' '+(c.LOGRADOURO||''))}, ${U.esc(c.NUMERO||'')} · ${U.esc(c.BAIRRO||'')} · ${U.esc(c.MUNICIPIO||'')}/${U.esc(c.UF||'')}</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${C.chip(k.func>0?'Funcionamento ativo':'Sem funcionamento ativo', k.func>0?'ok':'muted')}
+            ${C.chip(k.irreg>0?`${k.irreg} irregular(es)`:'Sem irregularidades', k.irreg>0?'danger':'ok')}
+            <button class="btn" onclick="WV.addCompare('${c.CNPJ}')"><i class="fa-solid fa-scale-balanced"></i> Comparar</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid cols-3">
+        ${C.kpi('Produtos',U.fmt(k.total),'fa-boxes-stacked')}
+        ${C.kpi('Ativos',U.fmt(k.act),'fa-circle-check')}
+        ${C.kpi('Inativos',U.fmt(k.inact),'fa-circle-minus')}
+        ${C.kpi('Irregulares',U.fmt(k.irreg),'fa-triangle-exclamation', null, k.irreg>0?'alert':'')}
+        ${C.kpi('Certificados',U.fmt(k.cert),'fa-certificate')}
+        ${C.kpi('Funcionamentos',U.fmt(k.func),'fa-toggle-on')}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="row between" style="gap:10px;flex-wrap:wrap;align-items:center">
+          <div style="flex:1;min-width:240px">
+            <label class="lbl"><i class="fa-solid fa-filter"></i> Filtrar produtos desta empresa</label>
+            <input class="input" id="portFilter" placeholder="Digite o nome do produto..." value="${U.esc(Store._portFilter||'')}" />
+          </div>
+          <span class="chip muted">${U.fmt(totalFiltered)}${pf?` de ${U.fmt(k.total)}`:''} produto(s)</span>
+        </div>
+      </div>
+      ${sections || `<div class="card" style="margin-top:14px">${C.empty(pf?'Nenhum produto encontrado para o filtro':'Sem produtos registrados')}</div>`}
+    `;
+    const pi=document.getElementById('portFilter');
+    if(pi){
+      pi.focus();
+      const v=pi.value; pi.setSelectionRange(v.length,v.length);
+      const deb=U.debounce(()=>{ Store._portPages={}; Renderers._portfolioFor(cnpj); },220);
+      pi.addEventListener('input',e=>{ Store._portFilter=e.target.value; deb(); });
+    }
+  },
+  _prodSection(catKey, items){
+    const lbl = U.PROD_LABELS[catKey];
+    const PAGE_SIZE=20;
+    const total=items.length;
+    const needsPag=total>PAGE_SIZE;
+    const sectionId=`sec-${catKey}`;
+    const rowsHTML=(slice)=>slice.map(p=>{
+      const situ = p.SITUACAO || p.SITUACAO_REGISTRO || p.SITUACAO_PROCESSO || '—';
+      const active = U.isActive(situ);
+      const venc = p.VENCIMENTO||'—';
+      const m = U.monthsUntil(p.VENCIMENTO);
+      const vChip = m==null?'':(m<0?C.chip('Vencido','danger'):m<=3?C.chip(`${m}m`,'warn'):'');
+      return `<tr style="cursor:pointer" onclick="window.open('${U.anvisaURL(catKey,p)}','_blank')">
+        <td><b>${U.esc(p.NM_PRODUTO||'—')}</b></td>
+        <td class="mono small">${U.esc(p.PROCESSO||p.NR_REGISTRO_PRODUTO||'—')}</td>
+        <td>${C.chip(situ, active?'ok':'muted')}</td>
+        <td class="small">${U.esc(venc)} ${vChip}</td>
+        <td><i class="fa-solid fa-arrow-up-right-from-square muted"></i></td>
+      </tr>`;
+    }).join('');
+    if(!Store._portPages) Store._portPages={};
+    if(Store._portPages[sectionId]==null) Store._portPages[sectionId]=0;
+    const page=Store._portPages[sectionId]||0;
+    const totalPages=Math.max(1,Math.ceil(total/PAGE_SIZE));
+    const safePage=Math.min(page,totalPages-1);
+    const slice=needsPag?items.slice(safePage*PAGE_SIZE,(safePage+1)*PAGE_SIZE):items.slice(0,PAGE_SIZE);
+    const pagBar=needsPag?`
+      <div class="row between" style="padding:10px 4px;gap:8px;flex-wrap:wrap">
+        <span class="muted small">Mostrando ${safePage*PAGE_SIZE+1}–${Math.min((safePage+1)*PAGE_SIZE,total)} de ${total}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <button class="btn" ${safePage===0?'disabled style="opacity:.45;cursor:not-allowed"':''} onclick="WV.portPage('${sectionId}',${safePage-1})"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="small muted">Página ${safePage+1} / ${totalPages}</span>
+          <button class="btn" ${safePage>=totalPages-1?'disabled style="opacity:.45;cursor:not-allowed"':''} onclick="WV.portPage('${sectionId}',${safePage+1})"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+      </div>`:'';
+    return `<div class="card" style="margin-top:14px" id="${sectionId}">
+      <div class="card-h"><h3><i class="fa-solid fa-tags"></i>${lbl}</h3><span class="sub">${total} registro(s) · clique para abrir na ANVISA</span></div>
+      <div class="scroll-y"><table class="tbl"><thead><tr><th>Produto</th><th>Processo</th><th>Situação</th><th>Vencimento</th><th></th></tr></thead><tbody>${rowsHTML(slice)}</tbody></table></div>
+      ${pagBar}
+    </div>`;
+  },
+
+  comparador(){
+    Charts.destroyAll();
+    const items = Store.comparador.map(cn=>(Store.byCNPJ||new Map()).get(cn)).filter(Boolean);
+    document.getElementById('main').innerHTML = `
+    <div class="page">
+      <div class="page-head"><div><h1>Comparador de Empresas</h1><p>Benchmarking regulatório multi-empresa</p></div>
+        <div class="page-actions"><button class="btn" onclick="WV.clearCompare()"><i class="fa-solid fa-rotate-left"></i> Limpar</button></div>
+      </div>
+      <div class="search-empresa"><i class="fa-solid fa-plus" style="align-self:center;color:var(--muted)"></i>
+        <input class="input" id="cq" placeholder="Adicionar empresa por nome ou CNPJ..." style="border:0;padding:6px"/>
+        <div class="search-results" id="cres"></div>
+      </div>
+      <div class="cmp-grid" id="cmpCards"></div>
+      ${items.length>=2?`<div class="grid cols-2" style="margin-top:18px">
+        ${C.card('Comparativo de portfólio (radar)','<div class="chart-container"><canvas id="cRadar" height="320"></canvas></div>','fa-chart-radar')}
+        ${C.card('Indicadores chave','<div id="cmpBars"></div>','fa-chart-column')}
+      </div>`:''}
+    </div>`;
+    const grid = document.getElementById('cmpCards');
+    if(!items.length){
+      grid.innerHTML = `<div class="cmp-add" onclick="document.getElementById('cq').focus()"><div style="text-align:center"><i class="fa-solid fa-plus" style="font-size:24px"></i><div style="margin-top:6px">Adicione empresas para comparar</div></div></div>`;
+    } else {
+      grid.innerHTML = items.map(c=>`
+        <div class="cmp-card">
+          <button class="rm icon-btn" onclick="WV.removeCompare('${c.CNPJ}')"><i class="fa-solid fa-xmark"></i></button>
+          <h3 style="margin:0 0 6px;font-size:14px">${U.esc(c.RAZAO_SOCIAL)}</h3>
+          <div class="muted small mono">${U.cnpj(c.CNPJ)}</div>
+          <div class="divider"></div>
+          <div class="row between small"><span class="muted">Produtos</span><b>${U.fmt(c._allProducts.length)}</b></div>
+          <div class="row between small"><span class="muted">Ativos</span><b style="color:var(--ok)">${U.fmt(c._activeCount)}</b></div>
+          <div class="row between small"><span class="muted">Inativos</span><b>${U.fmt(c._inactiveCount)}</b></div>
+          <div class="row between small"><span class="muted">Irregulares</span><b style="color:var(--danger)">${U.fmt(c._irregCount)}</b></div>
+          <div class="row between small"><span class="muted">Certificados</span><b>${U.fmt((c.CERTIFICACOES||[]).length)}</b></div>
+          <div class="row between small"><span class="muted">Funcionamentos</span><b>${U.fmt((c.FUNCIONAMENTO||[]).filter(f=>f.ATIVA).length)}</b></div>
+        </div>`).join('') + `<div class="cmp-add" onclick="document.getElementById('cq').focus()"><div style="text-align:center"><i class="fa-solid fa-plus" style="font-size:22px"></i><div style="margin-top:4px;font-size:12px">Adicionar empresa</div></div></div>`;
+    }
+    // search add
+    const input=document.getElementById('cq'), res=document.getElementById('cres');
+    const run = U.debounce(async ()=>{
+      const q=input.value.trim(); if(!q || q.length < 3){res.classList.remove('open');return;}
+      const list = await Services.search(q);
+      res.innerHTML = list.length?list.map(c=>`<div class="sr-item" data-cnpj="${c.CNPJ}"><b>${U.esc(c.RAZAO_SOCIAL)}</b><span>${U.cnpj(c.CNPJ)} · ${U.esc(c.MUNICIPIO||'')}/${U.esc(c.UF||'')}</span></div>`).join(''):'<div class="sr-item muted">Sem resultados</div>';
+      res.classList.add('open');
+    },250);
+    input.addEventListener('input',run);
+    res.addEventListener('click',e=>{ const it=e.target.closest('.sr-item'); if(!it||!it.dataset.cnpj) return; WV.addCompare(it.dataset.cnpj); });
+    if(items.length>=2){
+      requestAnimationFrame(()=>{
+        Store.charts.radar = Charts.radar(document.getElementById('cRadar'), items);
+        // bars
+        const bars = ['_allProducts','_activeCount','_inactiveCount','_irregCount'];
+        const labels = ['Produtos','Ativos','Inativos','Irregulares'];
+        const html = labels.map((l,i)=>{
+          const vals = items.map(c=>bars[i]==='_allProducts'?c._allProducts.length:c[bars[i]]);
+          const max = Math.max(...vals,1);
+          return `<div style="margin-bottom:10px"><div class="row between small"><span class="muted">${l}</span></div>${items.map((c,j)=>`<div class="row" style="gap:8px;margin-top:3px"><span class="small" style="width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${U.esc((c.RAZAO_SOCIAL||'').slice(0,22))}</span><div style="flex:1;height:8px;background:#eef1f7;border-radius:6px;overflow:hidden"><div style="height:100%;width:${(vals[j]/max*100).toFixed(0)}%;background:${U.PROD_COLORS[j%8]};border-radius:6px"></div></div><b style="width:50px;text-align:right">${U.fmt(vals[j])}</b></div>`).join('')}</div>`;
+        }).join('');
+        document.getElementById('cmpBars').innerHTML = html;
+      });
+    }
+  }
+};
+
+/* ---------- WV public API (drawer + compare + notif) ---------- */
+const WV = {
+  async openEmpresa(cnpj){
+    let c = Store.byCNPJ ? Store.byCNPJ.get(cnpj) : null;
+    if(!c){
+      try {
+        c = await Services.getEmpresa(cnpj);
+        if(c) {
+          if(!Store.byCNPJ) Store.byCNPJ = new Map();
+          c._allProducts = U.PROD_KEYS.reduce((a,k)=>a.concat(c[k]||[]),[]);
+          c._activeCount  = c._allProducts.filter(p=>U.isActive(p.SITUACAO||p.SITUACAO_REGISTRO)).length;
+          c._inactiveCount = c._allProducts.length - c._activeCount;
+          c._irregCount   = (c.PRODUTOS_IRREGULARES||[]).length;
+          Store.byCNPJ.set(cnpj, c);
+        }
+      } catch(e) { console.error('Erro openEmpresa', e); }
+    }
+    if(!c) return;
+    document.getElementById('drawerTitle').textContent = c.RAZAO_SOCIAL||'Empresa';
+    document.getElementById('drawerSub').innerHTML = `${U.esc(c.NOME_FANTASIA||'—')} · <span class="mono">${U.cnpj(c.CNPJ)}</span>`;
+    const tabs = ['Visão Geral','Produtos','Funcionamento','Irregularidades','Certificações'];
+    document.getElementById('drawerTabs').innerHTML = tabs.map((t,i)=>`<div class="drawer-tab ${i===0?'active':''}" data-i="${i}">${t}</div>`).join('');
+    const render = (i)=>{
+      document.querySelectorAll('.drawer-tab').forEach(el=>el.classList.toggle('active', +el.dataset.i===i));
+      document.getElementById('drawerBody').innerHTML = this._drawerTab(c,i);
+    };
+    document.getElementById('drawerTabs').onclick = e=>{ const t=e.target.closest('.drawer-tab'); if(t) render(+t.dataset.i); };
+    render(0);
+    document.getElementById('drawer').classList.add('open');
+    document.getElementById('drawerBg').classList.add('open');
+  },
+  closeDrawer(){ document.getElementById('drawer').classList.remove('open'); document.getElementById('drawerBg').classList.remove('open'); },
+  _drawerTab(c,i){
+    if(i===0){
+      return `<div class="grid cols-2">
+        ${C.kpi('Produtos',U.fmt(c._allProducts.length),'fa-boxes-stacked')}
+        ${C.kpi('Ativos',U.fmt(c._activeCount),'fa-circle-check')}
+        ${C.kpi('Irregulares',U.fmt(c._irregCount),'fa-triangle-exclamation', null, c._irregCount>0?'alert':'')}
+        ${C.kpi('Certificações',U.fmt((c.CERTIFICACOES||[]).length),'fa-certificate')}
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="card-h"><h3><i class="fa-solid fa-id-card"></i>Receita Federal</h3></div>
+        <div class="grid cols-2 small">
+          <div><div class="muted">Razão Social</div><b>${U.esc(c.RAZAO_SOCIAL||'—')}</b></div>
+          <div><div class="muted">Nome Fantasia</div><b>${U.esc(c.NOME_FANTASIA||'—')}</b></div>
+          <div><div class="muted">CNPJ</div><b class="mono">${U.cnpj(c.CNPJ)}</b></div>
+          <div><div class="muted">Início Atividade</div><b>${U.dateInt(c.DATA_DE_INICIO_ATIVIDADE)}</b></div>
+          <div style="grid-column:span 2"><div class="muted">Endereço</div><b>${U.esc((c.TIPO_DE_LOGRADOURO||'')+' '+(c.LOGRADOURO||''))}, ${U.esc(c.NUMERO||'')} · ${U.esc(c.BAIRRO||'')} · ${U.esc(c.MUNICIPIO||'')}/${U.esc(c.UF||'')}</b></div>
+          <div style="grid-column:span 2"><div class="muted">CNAEs</div>${(c.CNAES||[]).map(x=>C.chip(x)).join(' ')||'<span class="muted">—</span>'}</div>
+        </div>
+      </div>`;
+    }
+    if(i===1){
+      return U.PROD_KEYS.filter(k=>c[k].length).map(k=>`<div class="card" style="margin-bottom:10px"><div class="card-h"><h3><i class="fa-solid fa-tag"></i>${U.PROD_LABELS[k]} <span class="chip muted">${c[k].length}</span></h3></div><div class="scroll-y" style="max-height:280px"><table class="tbl"><tbody>${c[k].slice(0,80).map(p=>`<tr style="cursor:pointer" onclick="window.open('${U.anvisaURL(k,p)}','_blank')"><td><b>${U.esc(p.NM_PRODUTO||'—')}</b><br><span class="mono muted small">${U.esc(p.PROCESSO||p.NR_REGISTRO_PRODUTO||'—')}</span></td><td>${C.chip(p.SITUACAO||p.SITUACAO_REGISTRO||'—', U.isActive(p.SITUACAO||p.SITUACAO_REGISTRO)?'ok':'muted')}</td><td class="muted small">${U.esc(p.VENCIMENTO||'—')}</td></tr>`).join('')}</tbody></table></div></div>`).join('') || C.empty('Sem produtos');
+    }
+    if(i===2){
+      const f=c.FUNCIONAMENTO||[]; if(!f.length) return C.empty('Sem registros de funcionamento');
+      return `<table class="tbl"><thead><tr><th>Tipo</th><th>Autorização</th><th>Status</th></tr></thead><tbody>${f.map(x=>`<tr><td><b>${U.esc(x.TIPO_PRODUTO||'—')}</b><br><span class="mono muted small">${U.esc(x.PROCESSO||'')}</span></td><td>${U.esc(x.AUTORIZACAO||'—')}<br><span class="muted small">${U.esc(x.DT_AUTORIZACAO||'')}</span></td><td>${C.chip(x.ATIVA?'Ativa':'Inativa', x.ATIVA?'ok':'muted')}</td></tr>`).join('')}</tbody></table>`;
+    }
+    if(i===3){
+      const irr=c.PRODUTOS_IRREGULARES||[]; if(!irr.length) return C.empty('Sem irregularidades');
+      return irr.map(ir => {
+        // O array vem em ir.PRODUTO, não em ir.PRODUTOS
+        const produto = (ir.PRODUTO && ir.PRODUTO[0]) || {};
+        const medida = (ir.MEDIDAS_CAUTELARES && ir.MEDIDAS_CAUTELARES[0]) || {};
+
+        return `
+          <div class="invest-card ${C.riskClass(ir.RISCO || ir.CLASSE_RISCO)}" style="margin-bottom:10px">
+            <div style="padding:14px">
+              <h3 style="margin:0 0 4px;font-size:14px">
+                ${U.esc(produto.NM_PRODUTO || '—')}
+              </h3>
+
+              <div style="margin-top:8px">
+                ${C.chip('Risco ' + (ir.RISCO || ir.CLASSE_RISCO || '—'), 'danger')}
+                ${C.chip(
+                  medida.SITUACAO_MEDIDA ||
+                  ir.STATUS ||
+                  ir.SITUACAO ||
+                  '—',
+                  'muted'
+                )}
+              </div>
+
+              ${ir.TIPO_PRODUTO ? `
+                <p class="small muted" style="margin-top:8px">
+                  <strong>Tipo:</strong> ${U.esc(ir.TIPO_PRODUTO)}
+                </p>
+              ` : ''}
+
+              ${ir.ASSUNTO ? `
+                <p class="small muted" style="margin-top:6px">
+                  <strong>Assunto:</strong> ${U.esc(ir.ASSUNTO)}
+                </p>
+              ` : ''}
+
+              ${ir.INFRACAO ? `
+                <p class="small" style="margin-top:8px">
+                  ${U.esc(ir.INFRACAO)}
+                </p>
+              ` : ''}
+
+              ${medida.MOTIVACAO ? `
+                <p class="small muted" style="margin-top:6px">
+                  ${U.esc(medida.MOTIVACAO)}
+                </p>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    if(i===4){
+      const ce=c.CERTIFICACOES||[]; if(!ce.length) return C.empty('Sem certificações');
+      return `
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Status</th>
+              <th>Registro</th>
+              <th>Assunto</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ce.map(x => `
+              <tr>
+                <td>
+                  <b>${U.esc(x.TIPO_CERTIFICADO || x.NM_CERTIFICADO || '—')}</b>
+                  <div class="muted small mono" style="margin-top:4px">
+                    Exp.: ${U.esc(x.EXPEDIENTE || '—')}
+                  </div>
+                  </td>
+                <td>
+                  ${C.chip(
+                    x.STATUS || x.SITUACAO || '—',
+                    U.isActive(x.SITUACAO || x.STATUS) ? 'ok' : 'muted'
+                  )}
+                </td>
+                <td class="muted">
+                  ${U.esc(x.DT_PUBLICACAO || '—')}
+                </td>
+                <td>
+                  ${U.esc(x.ASSUNTO || '—')}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+  },
+  async addCompare(cnpj){
+    if(Store.comparador.includes(cnpj)) return;
+    if(Store.comparador.length>=6) Store.comparador.shift();
+    // pre-load empresa data into cache
+    if(!Store.byCNPJ) Store.byCNPJ = new Map();
+    if(!Store.byCNPJ.has(cnpj)){
+      try {
+        const c = await Services.getEmpresa(cnpj);
+        if(c){
+          c._allProducts = U.PROD_KEYS.reduce((a,k)=>a.concat(c[k]||[]),[]);
+          c._activeCount  = c._allProducts.filter(p=>U.isActive(p.SITUACAO||p.SITUACAO_REGISTRO)).length;
+          c._inactiveCount = c._allProducts.length - c._activeCount;
+          c._irregCount   = (c.PRODUTOS_IRREGULARES||[]).length;
+          Store.byCNPJ.set(cnpj, c);
+        }
+      } catch(e) {}
+    }
+    Store.comparador.push(cnpj);
+    Router.go('comparador');
+  },
+  removeCompare(cnpj){ Store.comparador = Store.comparador.filter(x=>x!==cnpj); Renderers.comparador(); },
+  clearCompare(){ Store.comparador=[]; Renderers.comparador(); },
+  portPage(sectionId,page){
+    if(!Store._portPages) Store._portPages={};
+    Store._portPages[sectionId]=Math.max(0,page);
+    if(Store._portCurrent) Renderers._portfolioFor(Store._portCurrent);
+  }
+};
+window.WV = WV;
+window.Renderers = Renderers;
+
+/* ---------- BOOTSTRAP ---------- */
+async function boot(){
+  Store.byCNPJ = new Map();
+
+  // bind chrome
+  document.getElementById('collapseBtn').onclick = ()=>{
+    document.getElementById('app').classList.toggle('collapsed');
+    const ic=document.querySelector('#collapseBtn i'); ic.className = document.getElementById('app').classList.contains('collapsed')?'fa-solid fa-chevron-right':'fa-solid fa-chevron-left';
+  };
+  document.getElementById('bellBtn').onclick = e=>{ e.stopPropagation(); document.getElementById('notifPanel').classList.toggle('open'); };
+  document.addEventListener('click',e=>{ if(!e.target.closest('#notifPanel')&&!e.target.closest('#bellBtn')) document.getElementById('notifPanel').classList.remove('open'); });
+  document.getElementById('drawerBg').onclick = ()=>WV.closeDrawer();
+  document.getElementById('refreshBtn').onclick = ()=>{ Cache.clear(); Renderers[Store.route](); };
+
+  await Services.load();
+  // populate notif
+  document.getElementById('notifCount').textContent = Store.notif.length;
+  document.getElementById('notifList').innerHTML = Store.notif.length ? Store.notif.slice(0,20).map(n=>`<div class="notif-item ${n.type==='warn'?'warn':n.type==='info'?'info':''}" onclick="WV.openEmpresa('${n.cnpj||''}')"><div class="ic"><i class="fa-solid fa-${n.type==='warn'?'hourglass-half':'triangle-exclamation'}"></i></div><div style="flex:1"><b>${U.esc(n.empresa||'—')}</b><div class="small muted">${U.esc(n.produto||'—')} · ${U.esc(n.infra||'—')}</div><div class="meta">${U.esc(n.risco||'—')} · ${U.esc(n.situ||'—')} · ${U.esc(n.data||'—')}</div></div></div>`).join('') : '<div class="empty">Sem alertas</div>';
+
+  Router.init();
+}
+
+/* ---------- DEMO DATA (used when no external JSON found) ---------- */
+const DEMO_DATA = [
+  {RAZAO_SOCIAL:"BIOLAB FARMACÊUTICA LTDA",NOME_FANTASIA:"Biolab",CNPJ:"49475833000106",UF:"SP",MUNICIPIO:"TABOÃO DA SERRA",TIPO_DE_LOGRADOURO:"AV",LOGRADOURO:"DOS PAULISTAS",NUMERO:"1234",BAIRRO:"CENTRO",DATA_DE_INICIO_ATIVIDADE:19790115,LAT:-23.6,LNG:-46.79,CNAES:["Fabricação de medicamentos para uso humano"],
+   PRODUTOS_MEDICAMENTOS:[{NM_PRODUTO:"Atorvastatina 20mg",PROCESSO:"25351.123456/2020-11",SITUACAO:"Válido",VENCIMENTO:"08/2026",PRINCIPIO_ATIVO:"Atorvastatina",CATEGORIA_REGULATORIA:"Genérico"},{NM_PRODUTO:"Losartana 50mg",PROCESSO:"25351.654321/2019-22",SITUACAO:"Válido",VENCIMENTO:"03/2027"},{NM_PRODUTO:"Omeprazol 20mg",PROCESSO:"25351.111222/2021-33",SITUACAO:"Vencido",VENCIMENTO:"02/2025"}],
+   PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_IRREGULARES:[],
+   FUNCIONAMENTO:[{ATIVA:true,AUTORIZACAO:"100000",DT_AUTORIZACAO:"03/1980",DT_ATUALIZACAO:"05/2025",PROCESSO:"25000.000000/2020-00",TIPO_PRODUTO:"medicamento"}],
+   CERTIFICACOES:[{TIPO:"BPF Medicamentos",SITUACAO:"Válido",VENCIMENTO:"12/2026"}]},
+  {RAZAO_SOCIAL:"NATURA COSMÉTICOS S/A",NOME_FANTASIA:"Natura",CNPJ:"71673990000177",UF:"SP",MUNICIPIO:"CAJAMAR",TIPO_DE_LOGRADOURO:"ROD",LOGRADOURO:"ANHANGUERA KM 30",NUMERO:"S/N",BAIRRO:"POLVILHO",DATA_DE_INICIO_ATIVIDADE:19690901,LAT:-23.35,LNG:-46.87,CNAES:["Fabricação de cosméticos"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_COSMETICOS:[{NM_PRODUTO:"Ekos Castanha Hidratante",PROCESSO:"25351.999000/2020-01",SITUACAO:"Válido",VENCIMENTO:"11/2027",TIPO_PRODUTO:"hidratante"},{NM_PRODUTO:"Tododia Algodão",PROCESSO:"25351.999001/2021-01",SITUACAO:"Válido",VENCIMENTO:"06/2026",TIPO_PRODUTO:"perfume"},{NM_PRODUTO:"Chronos Anti-sinais",PROCESSO:"25351.999002/2019-01",SITUACAO:"Vencido",VENCIMENTO:"01/2024",TIPO_PRODUTO:"creme"}],
+   PRODUTOS_IRREGULARES:[],FUNCIONAMENTO:[{ATIVA:true,AUTORIZACAO:"101010",TIPO_PRODUTO:"cosmetico",DT_AUTORIZACAO:"04/1975",DT_ATUALIZACAO:"01/2025"}],CERTIFICACOES:[{TIPO:"BPF Cosméticos",SITUACAO:"Válido",VENCIMENTO:"09/2026"}]},
+  {RAZAO_SOCIAL:"AMBEV S.A.",NOME_FANTASIA:"Ambev",CNPJ:"07526557000100",UF:"SP",MUNICIPIO:"SÃO PAULO",TIPO_DE_LOGRADOURO:"R",LOGRADOURO:"DR RENATO PAES DE BARROS",NUMERO:"1017",BAIRRO:"ITAIM",DATA_DE_INICIO_ATIVIDADE:20000701,LAT:-23.586,LNG:-46.678,CNAES:["Fabricação de cervejas e chopes","Fabricação de refrigerantes"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_COSMETICOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_ALIMENTOS:[{NM_PRODUTO:"Guaraná Antarctica 2L",PROCESSO:"6.0001.0001",SITUACAO_REGISTRO:"Válido",TIPO_REGULARIZACAO:"Registro",VENCIMENTO:"10/2028",SITUACAO_PROCESSO:"Vigente"},{NM_PRODUTO:"Skol Lata 350ml",PROCESSO:"6.0001.0002",SITUACAO_REGISTRO:"Válido",VENCIMENTO:"03/2027"},{NM_PRODUTO:"Brahma Garrafa 600ml",PROCESSO:"6.0001.0003",SITUACAO_REGISTRO:"Válido",VENCIMENTO:"07/2026"}],
+   PRODUTOS_IRREGULARES:[],FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"alimento",AUTORIZACAO:"AL-200",DT_ATUALIZACAO:"02/2026"}],CERTIFICACOES:[]},
+  {RAZAO_SOCIAL:"CLÍNICA EXEMPLO LTDA",NOME_FANTASIA:"CliExemplo",CNPJ:"12345678000190",UF:"RJ",MUNICIPIO:"RIO DE JANEIRO",TIPO_DE_LOGRADOURO:"AV",LOGRADOURO:"ATLÂNTICA",NUMERO:"500",BAIRRO:"COPACABANA",DATA_DE_INICIO_ATIVIDADE:20100101,LAT:-22.97,LNG:-43.18,CNAES:["Atividades de atendimento hospitalar"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_SAUDE:[{NM_PRODUTO:"Bomba de Infusão Modelo X",PROCESSO:"10.0001.0001",SITUACAO:"Válido",VENCIMENTO:"05/2027"}],
+   PRODUTOS_IRREGULARES:[{NM_PRODUTO:"Bomba de Infusão Modelo X",PROCESSO:"10.0001.0099",RISCO:"III",STATUS:"Cautelar vigente",PUBLICACAO:"03/2026",INFRACAO:"Comercialização de equipamento médico sem registro válido",INFRACOES:["Comercialização sem registro válido","Ausência de rotulagem em português","Falta de instruções de uso"],FUNDAMENTACAO:"Lei 6.360/76 art. 12 c/c Decreto 8.077/13. Verificada ausência de registro ativo no momento da inspeção, em desacordo com a regulamentação sanitária vigente, configurando infração sanitária grave.",MEDIDAS_CAUTELARES:["Suspensão imediata da comercialização em todo território nacional","Recolhimento compulsório dos lotes identificados","Proibição de propaganda em todos os canais"],MOTIVOS:["Risco potencial à saúde do paciente","Não conformidade documental","Inspeção sanitária de rotina identificou desvio"],PRODUTOS:["Bomba de Infusão Modelo X — Lote A2024","Bomba de Infusão Modelo X — Lote A2025"],ACOES:[{DATA:"03/2026",TIPO:"Publicação",DESCRICAO:"Publicação de resolução de medida cautelar no DOU"},{DATA:"04/2026",TIPO:"Recurso",DESCRICAO:"Empresa apresenta defesa administrativa"},{DATA:"05/2026",TIPO:"Status atual",DESCRICAO:"Em análise pela GGTPS"}],DESCRICAO:"A presente medida cautelar foi instaurada em decorrência de fiscalização sanitária realizada pela Vigilância Sanitária Estadual em conjunto com a ANVISA. Foram identificados produtos sendo comercializados sem o devido registro ativo, em desacordo com a Lei 6.360/76 e suas atualizações. A medida abrange todo o território nacional e tem efeitos imediatos."}],
+   FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"saude",AUTORIZACAO:"S-100",DT_ATUALIZACAO:"01/2026"}],CERTIFICACOES:[]},
+  {RAZAO_SOCIAL:"VERDE CANNABIS PESQUISA LTDA",NOME_FANTASIA:"VerdeCan",CNPJ:"55667788000110",UF:"MG",MUNICIPIO:"BELO HORIZONTE",TIPO_DE_LOGRADOURO:"R",LOGRADOURO:"DA LIBERDADE",NUMERO:"100",BAIRRO:"FUNCIONÁRIOS",DATA_DE_INICIO_ATIVIDADE:20200101,LAT:-19.92,LNG:-43.93,CNAES:["Pesquisa e desenvolvimento experimental"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],
+   PRODUTOS_CANNABIS:[{NM_PRODUTO:"Óleo CBD 200mg/ml",PROCESSO:"CN-001",NR_PROCESSO:"CN-001",SITUACAO:"Válido",PRINCIPIO_ATIVO:"Canabidiol",DT_REGISTRO:"06/2023",VENCIMENTO:"06/2028"}],
+   PRODUTOS_ENSAIOS_CLINICOS:[{DDCMCOCE:"DD-01",ID_COCE:"COCE-001",NM_PRODUTO:"Estudo CBD em Epilepsia",FASE_ESTUDO:"Fase II",DOENCA:"Epilepsia refratária",SITUACAO:"Em andamento",TIPO_ESTUDO:"Randomizado",TIPO_MEDICAMENTO:"Canabinoide",CLASSE_TERAPEUTICA:"Anticonvulsivante",INSTITUICOES_PESQUISA:[{INSTITUTO:"USP",QUANTIDADE_PACIENTES:120}]}],
+   PRODUTOS_IRREGULARES:[],FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"medicamento",AUTORIZACAO:"CN-100",DT_ATUALIZACAO:"04/2026"}],CERTIFICACOES:[]},
+  {RAZAO_SOCIAL:"SOUZA CRUZ LTDA",NOME_FANTASIA:"Souza Cruz",CNPJ:"33009911000139",UF:"RJ",MUNICIPIO:"RIO DE JANEIRO",TIPO_DE_LOGRADOURO:"R",LOGRADOURO:"DA CANDELÁRIA",NUMERO:"66",BAIRRO:"CENTRO",DATA_DE_INICIO_ATIVIDADE:19030101,LAT:-22.9,LNG:-43.18,CNAES:["Fabricação de produtos do fumo"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_TABACO:[{NM_PRODUTO:"Cigarro Marca A",PROCESSO:"TB-001",SITUACAO:"Válido",VENCIMENTO:"12/2027"}],
+   PRODUTOS_IRREGULARES:[{NM_PRODUTO:"Lote irregular Marca A",PROCESSO:"TB-IRR-01",RISCO:"II",STATUS:"Concluído",PUBLICACAO:"02/2026",INFRACAO:"Rotulagem em desacordo",MEDIDAS_CAUTELARES:["Apreensão de lotes"],PRODUTOS:["Cigarro Marca A — Lote X"],FUNDAMENTACAO:"RDC nº 14/2012",DESCRICAO:"Verificada divergência na advertência sanitária impressa na embalagem."}],
+   FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"tabaco",AUTORIZACAO:"TB-100",DT_ATUALIZACAO:"03/2026"}],CERTIFICACOES:[]},
+  {RAZAO_SOCIAL:"YPÊ INDÚSTRIA",NOME_FANTASIA:"Ypê",CNPJ:"45987222000133",UF:"SP",MUNICIPIO:"AMPARO",TIPO_DE_LOGRADOURO:"AV",LOGRADOURO:"YPÊ",NUMERO:"1",BAIRRO:"INDUSTRIAL",DATA_DE_INICIO_ATIVIDADE:19500101,LAT:-22.7,LNG:-46.76,CNAES:["Fabricação de saneantes domissanitários"],
+   PRODUTOS_MEDICAMENTOS:[],PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_SANEANTES:[{NM_PRODUTO:"Detergente Neutro",PROCESSO:"SN-001",SITUACAO:"Válido",TIPO_PRODUTO:"detergente",VENCIMENTO:"11/2027"},{NM_PRODUTO:"Tira Limo",PROCESSO:"SN-002",SITUACAO:"Válido",TIPO_PRODUTO:"desinfetante",VENCIMENTO:"04/2026"},{NM_PRODUTO:"Amaciante Aconchego",PROCESSO:"SN-003",SITUACAO:"Vencido",TIPO_PRODUTO:"amaciante",VENCIMENTO:"01/2025"}],
+   PRODUTOS_IRREGULARES:[],FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"saneante",AUTORIZACAO:"SN-100",DT_ATUALIZACAO:"02/2026"}],CERTIFICACOES:[{TIPO:"BPF Saneantes",SITUACAO:"Válido",VENCIMENTO:"10/2026"}]},
+  {RAZAO_SOCIAL:"FARMA NORDESTE LTDA",NOME_FANTASIA:"FarmaNE",CNPJ:"99887766000122",UF:"PE",MUNICIPIO:"RECIFE",TIPO_DE_LOGRADOURO:"AV",LOGRADOURO:"BOA VIAGEM",NUMERO:"3000",BAIRRO:"BOA VIAGEM",DATA_DE_INICIO_ATIVIDADE:19950101,LAT:-8.12,LNG:-34.9,CNAES:["Comércio atacadista de medicamentos"],
+   PRODUTOS_COSMETICOS:[],PRODUTOS_ALIMENTOS:[],PRODUTOS_CANNABIS:[],PRODUTOS_SANEANTES:[],PRODUTOS_SAUDE:[],PRODUTOS_TABACO:[],PRODUTOS_ENSAIOS_CLINICOS:[],
+   PRODUTOS_MEDICAMENTOS:[{NM_PRODUTO:"Dipirona 500mg",PROCESSO:"25351.000111/2020",SITUACAO:"Válido",VENCIMENTO:"09/2027"},{NM_PRODUTO:"Paracetamol 750mg",PROCESSO:"25351.000222/2020",SITUACAO:"Válido",VENCIMENTO:"05/2026"}],
+   PRODUTOS_IRREGULARES:[{NM_PRODUTO:"Suplemento X",PROCESSO:"IRR-NE-01",RISCO:"I",STATUS:"Em recurso",PUBLICACAO:"04/2026",INFRACAO:"Propaganda enganosa",FUNDAMENTACAO:"Lei 9.294/96",MEDIDAS_CAUTELARES:["Suspensão de propaganda"],MOTIVOS:["Alegações terapêuticas sem comprovação"],DESCRICAO:"Identificada propaganda em rede social atribuindo propriedades terapêuticas ao suplemento alimentar sem comprovação científica."}],
+   FUNCIONAMENTO:[{ATIVA:true,TIPO_PRODUTO:"medicamento",AUTORIZACAO:"NE-100",DT_ATUALIZACAO:"03/2026"}],CERTIFICACOES:[]}
+];
+
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
